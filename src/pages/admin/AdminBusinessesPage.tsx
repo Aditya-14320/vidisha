@@ -19,12 +19,16 @@ import {
   MapPin,
   Tag,
   Image as ImageIcon,
-  Check
+  Check,
+  Eye,
+  EyeOff,
+  Globe
 } from 'lucide-react';
 import { Business, Category, ApprovalStatus, PaymentStatus, ListingPackageId } from '../../types';
 import { StorageService, DEFAULT_VIDISHA_LOCALITIES } from '../../services/storageService';
 import { CategoryService } from '../../services/categoryService';
 import { ImageUploadInput } from '../../components/common/ImageUploadInput';
+import { isBusinessPublished } from '../../utils/seoHelpers';
 
 export const AdminBusinessesPage: React.FC = () => {
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -33,9 +37,11 @@ export const AdminBusinessesPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [publishFilter, setPublishFilter] = useState('');
   const [editingBiz, setEditingBiz] = useState<Business | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [servicesInput, setServicesInput] = useState('');
+  const [catalogItems, setCatalogItems] = useState<Array<{ name: string; price?: number; description?: string }>>([]);
   const [photo1, setPhoto1] = useState('');
   const [photo2, setPhoto2] = useState('');
   const [photo3, setPhoto3] = useState('');
@@ -76,8 +82,24 @@ export const AdminBusinessesPage: React.FC = () => {
     }
     if (categoryFilter && b.categoryId !== categoryFilter) return false;
     if (statusFilter && b.approvalStatus !== statusFilter) return false;
+    if (publishFilter === 'published' && !isBusinessPublished(b)) return false;
+    if (publishFilter === 'unpublished' && isBusinessPublished(b)) return false;
     return true;
   });
+
+  const handleTogglePublished = async (biz: Business) => {
+    const nextPublished = biz.isPublished === false;
+    try {
+      await StorageService.saveBusiness({ ...biz, isPublished: nextPublished });
+      setMessage({
+        text: `"${biz.name}" is now ${nextPublished ? 'Published (public & indexable)' : 'Unpublished (hidden from public & search)'}.`,
+        type: 'success',
+      });
+      await loadData();
+    } catch (err: any) {
+      setMessage({ text: `Failed to update publish status: ${err.message}`, type: 'error' });
+    }
+  };
 
   const handleDelete = async (biz: Business) => {
     if (!window.confirm(`Are you sure you want to delete "${biz.name}"? This action cannot be undone.`)) return;
@@ -115,11 +137,15 @@ export const AdminBusinessesPage: React.FC = () => {
       priceRange: '₹₹',
       approvalStatus: 'approved',
       paymentStatus: 'paid',
+      isPublished: true,
       packageId: 'complete',
       listingStartAt: new Date().toISOString(),
       listingExpiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       isTop10: false,
       isSponsored: false,
+      seoTitle: '',
+      seoDescription: '',
+      catalog: [],
       viewCount: 0,
       clickCount: 0,
       createdAt: new Date().toISOString(),
@@ -128,6 +154,7 @@ export const AdminBusinessesPage: React.FC = () => {
     setEditingBiz(newBiz);
     setIsNew(true);
     setServicesInput('');
+    setCatalogItems([]);
     setPhoto1('');
     setPhoto2('');
     setPhoto3('');
@@ -138,9 +165,10 @@ export const AdminBusinessesPage: React.FC = () => {
   };
 
   const handleOpenEdit = (biz: Business) => {
-    setEditingBiz({ ...biz });
+    setEditingBiz({ ...biz, isPublished: biz.isPublished !== false });
     setIsNew(false);
     setServicesInput((biz.services || []).join(', '));
+    setCatalogItems(biz.catalog ? biz.catalog.map(item => ({ ...item })) : []);
     setPhoto1(biz.gallery?.[0] || '');
     setPhoto2(biz.gallery?.[1] || '');
     setPhoto3(biz.gallery?.[2] || '');
@@ -223,15 +251,29 @@ export const AdminBusinessesPage: React.FC = () => {
       // Synchronize category details
       const cat = categories.find(c => c.id === editingBiz.categoryId);
 
+      const cleanCatalog = catalogItems
+        .filter(item => item.name && item.name.trim())
+        .map(item => ({
+          name: item.name.trim(),
+          ...(item.price !== undefined && item.price !== null && !Number.isNaN(Number(item.price))
+            ? { price: Number(item.price) }
+            : {}),
+          ...(item.description?.trim() ? { description: item.description.trim() } : {}),
+        }));
+
       const toSave: Business = {
         ...editingBiz,
         slug,
         categoryName: cat?.name || editingBiz.categoryName,
         categorySlug: cat?.slug || editingBiz.categorySlug,
         services,
+        catalog: cleanCatalog,
         gallery,
         coverImageUrl: editingBiz.coverImageUrl || gallery[0] || '',
         mapUrl: formattedMapUrl || undefined,
+        seoTitle: editingBiz.seoTitle?.trim() || undefined,
+        seoDescription: editingBiz.seoDescription?.trim() || undefined,
+        isPublished: editingBiz.isPublished !== false,
         updatedAt: new Date().toISOString(),
       };
 
@@ -374,10 +416,22 @@ export const AdminBusinessesPage: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 focus-ring bg-white"
           >
-            <option value="">All Statuses</option>
+            <option value="">All Approval</option>
             <option value="approved">Approved</option>
             <option value="pending">Pending</option>
             <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div className="w-full md:w-44">
+          <select
+            value={publishFilter}
+            onChange={(e) => setPublishFilter(e.target.value)}
+            className="w-full py-2 px-3 text-xs rounded-xl border border-slate-300 focus-ring bg-white"
+          >
+            <option value="">All Visibility</option>
+            <option value="published">Published (Indexable)</option>
+            <option value="unpublished">Unpublished / Hidden</option>
           </select>
         </div>
       </div>
@@ -494,6 +548,17 @@ export const AdminBusinessesPage: React.FC = () => {
 
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end space-x-1.5">
+                        <button
+                          onClick={() => handleTogglePublished(biz)}
+                          className={`p-1.5 rounded-lg transition-colors ${
+                            biz.isPublished !== false
+                              ? 'text-emerald-600 hover:bg-emerald-50'
+                              : 'text-slate-400 hover:bg-slate-100 hover:text-amber-600'
+                          }`}
+                          title={biz.isPublished !== false ? 'Published (click to unpublish)' : 'Unpublished (click to publish)'}
+                        >
+                          {biz.isPublished !== false ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                        </button>
                         <button
                           onClick={() => handleOpenEdit(biz)}
                           className="p-1.5 text-slate-600 hover:text-blue-600 rounded-lg hover:bg-slate-100"
@@ -764,7 +829,7 @@ export const AdminBusinessesPage: React.FC = () => {
 
                   <div className="sm:col-span-2">
                     <label className="block font-bold text-slate-700 mb-1">
-                      Services / Products (Comma separated)
+                      Services / Products Tags (Comma separated)
                     </label>
                     <input
                       type="text"
@@ -773,6 +838,79 @@ export const AdminBusinessesPage: React.FC = () => {
                       placeholder="e.g. Pure Veg Thali, Home Delivery, Banquet Hall, AC Dining"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
                     />
+                  </div>
+
+                  {/* Structured Products & Services Catalog */}
+                  <div className="sm:col-span-2 pt-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block font-bold text-slate-700">
+                        Products & Services Catalog (Displayed with Pricing on Profile)
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setCatalogItems([...catalogItems, { name: '', price: undefined, description: '' }])}
+                        className="text-[11px] font-bold text-blue-600 hover:text-blue-800 inline-flex items-center space-x-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add Product / Service</span>
+                      </button>
+                    </div>
+                    {catalogItems.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 italic">
+                        No catalog items added yet. Click "+ Add Product / Service" to list items or packages with prices.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {catalogItems.map((item, idx) => (
+                          <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <input
+                              type="text"
+                              value={item.name}
+                              onChange={(e) => {
+                                const next = [...catalogItems];
+                                next[idx] = { ...next[idx], name: e.target.value };
+                                setCatalogItems(next);
+                              }}
+                              placeholder="Product / Service Name *"
+                              className="sm:col-span-4 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                            />
+                            <input
+                              type="number"
+                              value={item.price ?? ''}
+                              onChange={(e) => {
+                                const next = [...catalogItems];
+                                next[idx] = {
+                                  ...next[idx],
+                                  price: e.target.value === '' ? undefined : Number(e.target.value),
+                                };
+                                setCatalogItems(next);
+                              }}
+                              placeholder="Price ₹ (optional)"
+                              className="sm:col-span-3 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={item.description || ''}
+                              onChange={(e) => {
+                                const next = [...catalogItems];
+                                next[idx] = { ...next[idx], description: e.target.value };
+                                setCatalogItems(next);
+                              }}
+                              placeholder="Short description (optional)"
+                              className="sm:col-span-4 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setCatalogItems(catalogItems.filter((_, i) => i !== idx))}
+                              className="sm:col-span-1 text-red-500 hover:text-red-700 flex items-center justify-center p-1"
+                              title="Remove item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -926,6 +1064,19 @@ export const AdminBusinessesPage: React.FC = () => {
                   <div className="flex items-center space-x-2 pt-6">
                     <input
                       type="checkbox"
+                      id="isPublishedCheck"
+                      checked={editingBiz.isPublished !== false}
+                      onChange={(e) => setEditingBiz({ ...editingBiz, isPublished: e.target.checked })}
+                      className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+                    />
+                    <label htmlFor="isPublishedCheck" className="font-bold text-slate-700 cursor-pointer">
+                      Published & Publicly Indexable
+                    </label>
+                  </div>
+
+                  <div className="flex items-center space-x-2 pt-6">
+                    <input
+                      type="checkbox"
                       id="isSponsoredCheck"
                       checked={editingBiz.isSponsored || false}
                       onChange={(e) => setEditingBiz({ ...editingBiz, isSponsored: e.target.checked })}
@@ -934,6 +1085,60 @@ export const AdminBusinessesPage: React.FC = () => {
                     <label htmlFor="isSponsoredCheck" className="font-bold text-slate-700 cursor-pointer">
                       Sponsored Featured Flag
                     </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 6: SEO Title & Meta Description */}
+              <div className="space-y-3 pt-3 border-t border-slate-100">
+                <h4 className="font-bold text-blue-900 uppercase tracking-wider text-[11px] flex items-center space-x-1.5">
+                  <Globe className="w-3.5 h-3.5 text-blue-600" />
+                  <span>6. Search Engine Optimization (SEO)</span>
+                </h4>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 flex justify-between">
+                      <span>Custom SEO Title (Optional)</span>
+                      <span className="font-normal text-slate-400">
+                        {(editingBiz.seoTitle || '').length}/65 chars
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      value={editingBiz.seoTitle || ''}
+                      onChange={(e) => setEditingBiz({ ...editingBiz, seoTitle: e.target.value })}
+                      placeholder={`${editingBiz.name || 'Business Name'} – ${editingBiz.categoryName} in ${editingBiz.locality || 'Vidisha'} | Vidisha City`}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 flex justify-between">
+                      <span>Custom SEO Meta Description (Optional)</span>
+                      <span className="font-normal text-slate-400">
+                        {(editingBiz.seoDescription || '').length}/160 chars
+                      </span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editingBiz.seoDescription || ''}
+                      onChange={(e) => setEditingBiz({ ...editingBiz, seoDescription: e.target.value })}
+                      placeholder={`Visit ${editingBiz.name || 'this business'} in ${editingBiz.locality || 'Vidisha'}, MP. View address, phone number, hours, and services.`}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
+                    />
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
+                    <div className="text-emerald-700 font-mono truncate">
+                      https://vidishacity.in/business/{editingBiz.slug || editingBiz.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'your-business'}
+                    </div>
+                    <div className="text-blue-700 font-bold text-xs truncate mt-0.5">
+                      {editingBiz.seoTitle?.trim() || `${editingBiz.name || 'Business Name'} – ${editingBiz.categoryName} in ${editingBiz.locality || 'Vidisha'} | Vidisha City`}
+                    </div>
+                    <div className="text-slate-600 line-clamp-2 mt-0.5">
+                      {editingBiz.seoDescription?.trim() || `${editingBiz.name || 'Business'} in ${editingBiz.locality || 'Vidisha'}, Madhya Pradesh. ${editingBiz.description ? editingBiz.description.slice(0, 120) : 'View contact details, address, hours, and services.'}`}
+                    </div>
                   </div>
                 </div>
               </div>

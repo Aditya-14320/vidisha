@@ -31,8 +31,11 @@ import {
   Top10Slot,
   ReportItem,
   AuditLog,
-  AppSettings
+  AppSettings,
+  LocalityConfig
 } from '../types';
+import { CORE_LOCALITIES, buildLocalityConfig } from '../data/localityData';
+import { toSlug } from '../utils/seoHelpers';
 
 export const STORAGE_KEYS = {
   CATEGORIES: 'vidisha_categories_v1',
@@ -47,6 +50,7 @@ export const STORAGE_KEYS = {
   SETTINGS: 'vidisha_settings_v1',
   INITIALIZED: 'vidisha_db_initialized_v6',
   LOCALITIES: 'vidisha_custom_localities_v1',
+  LOCALITY_CONFIGS: 'vidisha_locality_configs_v1',
 };
 
 export const DEFAULT_VIDISHA_LOCALITIES = [
@@ -1362,5 +1366,148 @@ export const StorageService = {
     });
 
     return { success: true, name: clean, alreadyExisted: false };
+  },
+
+  /**
+   * Returns full LocalityConfig records combining core localities, Firestore records,
+   * localStorage cache, and any localities referenced by businesses.
+   */
+  async getLocalityConfigs(): Promise<LocalityConfig[]> {
+    const localSaved = this.getLocal<LocalityConfig[]>(STORAGE_KEYS.LOCALITY_CONFIGS, []);
+    const remoteConfigs: LocalityConfig[] = [];
+
+    if (this.isUsingFirebase()) {
+      try {
+        const snap = await getDocs(collection(db!, 'localities'));
+        snap.forEach(d => {
+          const data = d.data() as Partial<LocalityConfig>;
+          if (data?.name) {
+            remoteConfigs.push({
+              id: d.id,
+              name: data.name.trim(),
+              slug: data.slug || toSlug(data.name),
+              description: data.description,
+              h1: data.h1,
+              seoTitle: data.seoTitle,
+              seoDescription: data.seoDescription,
+              seoIntro: data.seoIntro,
+              landmarks: Array.isArray(data.landmarks) ? data.landmarks : undefined,
+              pincode: data.pincode || '464001',
+              isActive: data.isActive !== false,
+              isCore: data.isCore,
+              createdAt: data.createdAt,
+              updatedAt: data.updatedAt,
+            });
+          }
+        });
+      } catch {
+        // Fallback gracefully to local cache
+      }
+    }
+
+    const allNames = await this.getLocalities();
+    const mergedSaved = remoteConfigs.length > 0 ? remoteConfigs : localSaved;
+
+    const map = new Map<string, LocalityConfig>();
+    CORE_LOCALITIES.forEach((loc) => {
+      map.set(loc.slug, loc);
+    });
+
+    allNames
+      .filter((name) => name && name.toLowerCase() !== 'other / outskirts')
+      .forEach((name) => {
+        const config = buildLocalityConfig(name, mergedSaved);
+        map.set(config.slug, config);
+      });
+
+    mergedSaved.forEach((cfg) => {
+      const slug = cfg.slug || toSlug(cfg.name);
+      const existing = map.get(slug);
+      map.set(slug, { ...existing, ...cfg, slug });
+    });
+
+    const result = Array.from(map.values()).sort((a, b) => {
+      if (a.isCore && !b.isCore) return -1;
+      if (!a.isCore && b.isCore) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    this.setLocal(STORAGE_KEYS.LOCALITY_CONFIGS, result);
+    return result;
+  },
+
+  async saveLocalityConfig(config: LocalityConfig): Promise<LocalityConfig> {
+    const slug = config.slug || toSlug(config.name);
+    const now = new Date().toISOString();
+    const toSave: LocalityConfig = {
+      ...config,
+      id: config.id || `loc-${slug}`,
+      slug,
+      name: config.name.trim(),
+      pincode: config.pincode || '464001',
+      isActive: config.isActive !== false,
+      updatedAt: now,
+      createdAt: config.createdAt || now,
+    };
+
+    if (this.isUsingFirebase()) {
+      try {
+        await setDoc(doc(db!, 'localities', slug), toSave, { merge: true });
+      } catch (err: any) {
+        console.warn('Could not save locality config to localities collection:', err);
+      }
+      try {
+        const localitiesDocRef = doc(db!, 'appSettings', 'localities');
+        const docSnap = await getDoc(localitiesDocRef);
+        const currentList: string[] = docSnap.exists() && Array.isArray(docSnap.data()?.list)
+          ? docSnap.data().list
+          : [];
+        if (!currentList.some(l => l.toLowerCase() === toSave.name.toLowerCase())) {
+          currentList.push(toSave.name);
+          await setDoc(localitiesDocRef, { list: currentList, updatedAt: now }, { merge: true });
+        }
+      } catch {
+        // Ignore if not admin
+      }
+    }
+
+    const configs = this.getLocal<LocalityConfig[]>(STORAGE_KEYS.LOCALITY_CONFIGS, []);
+    const idx = configs.findIndex(c => c.slug === slug || c.id === toSave.id);
+    if (idx >= 0) {
+      configs[idx] = toSave;
+    } else {
+      configs.push(toSave);
+    }
+    this.setLocal(STORAGE_KEYS.LOCALITY_CONFIGS, configs);
+
+    const custom = this.getLocal<string[]>(STORAGE_KEYS.LOCALITIES, []);
+    if (!custom.some(l => l.toLowerCase() === toSave.name.toLowerCase())) {
+      custom.push(toSave.name);
+      this.setLocal(STORAGE_KEYS.LOCALITIES, custom);
+    }
+
+    return toSave;
+  },
+
+  async deleteLocalityConfig(slugOrId: string): Promise<void> {
+    if (this.isUsingFirebase()) {
+      try {
+        await deleteDoc(doc(db!, 'localities', slugOrId));
+      } catch {
+        // Ignore if missing
+      }
+    }
+    const configs = this.getLocal<LocalityConfig[]>(STORAGE_KEYS.LOCALITY_CONFIGS, []);
+    const target = configs.find(c => c.slug === slugOrId || c.id === slugOrId);
+    const updatedConfigs = configs.filter(c => c.slug !== slugOrId && c.id !== slugOrId);
+    this.setLocal(STORAGE_KEYS.LOCALITY_CONFIGS, updatedConfigs);
+
+    if (target) {
+      const custom = this.getLocal<string[]>(STORAGE_KEYS.LOCALITIES, []);
+      this.setLocal(
+        STORAGE_KEYS.LOCALITIES,
+        custom.filter(l => l.toLowerCase() !== target.name.toLowerCase())
+      );
+    }
   }
 };

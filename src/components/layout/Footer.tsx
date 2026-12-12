@@ -6,19 +6,19 @@ export const Footer: React.FC = () => {
   return (
     <footer className="bg-[#09090b] text-[#a1a1aa] pt-12 sm:pt-16 pb-24 md:pb-14 border-t border-[#1c1c22]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-10 sm:mb-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-10 sm:mb-14">
           {/* Brand Col */}
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
               <div className="w-11 h-11 rounded-full overflow-hidden bg-white/5 border-2 border-gold-500/60 p-0.5 flex items-center justify-center shadow-md">
-                <img src="/logo.png" alt="Vidisha City Logo" className="w-full h-full object-contain rounded-full" />
+                <img src="/logo.png" alt="Vidisha City Logo" width={44} height={44} className="w-full h-full object-contain rounded-full" />
               </div>
               <span className="font-serif text-2xl font-bold text-white tracking-tight">
                 Vidisha<span className="text-gold-500 font-serif italic ml-0.5">City</span>
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#8e8e93] leading-relaxed font-light">
-              Vidisha’s premier digital concierge and business discovery directory. Connecting residents and travelers with verified merchants, artisans, healthcare providers, and dining institutions in Vidisha, Madhya Pradesh.
+              Vidisha’s digital business discovery directory connecting residents and travelers with verified shops, healthcare providers, dining, and services in Vidisha, Madhya Pradesh.
             </p>
             <div className="flex items-center space-x-2 text-xs text-gold-400 pt-1">
               <MapPin className="w-4 h-4 text-gold-500 shrink-0" />
@@ -26,40 +26,109 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Popular Categories */}
           <div>
             <h3 className="font-serif text-white font-bold text-sm uppercase tracking-wider mb-4 border-b border-[#24242a] pb-2">
               Popular in Vidisha
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-sm">
+            <ul className="space-y-2 text-xs sm:text-sm">
+              <li>
+                <Link to="/shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  All Shops in Vidisha
+                </Link>
+              </li>
+              <li>
+                <Link to="/mobile-shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Mobile Shops
+                </Link>
+              </li>
+              <li>
+                <Link to="/grocery-shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Grocery & Kirana
+                </Link>
+              </li>
+              <li>
+                <Link to="/medical-stores-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Medical Stores
+                </Link>
+              </li>
+              <li>
+                <Link to="/clothing-shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Clothing & Fashion
+                </Link>
+              </li>
+              <li>
+                <Link to="/electronics-shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Electronics Shops
+                </Link>
+              </li>
+              <li>
+                <Link to="/furniture-shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Furniture Shops
+                </Link>
+              </li>
               <li>
                 <Link to="/restaurants-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
                   Restaurants & Cafes
                 </Link>
               </li>
               <li>
-                <Link to="/hotels-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
-                  Hotels & Lodges
-                </Link>
-              </li>
-              <li>
                 <Link to="/doctors-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
-                  Doctors & Clinics
+                  Doctors & Hospitals
                 </Link>
               </li>
               <li>
-                <Link to="/coaching-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
-                  Coaching Institutes
+                <Link to="/repair-services-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Repair Services
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Vidisha Localities */}
+          <div>
+            <h3 className="font-serif text-white font-bold text-sm uppercase tracking-wider mb-4 border-b border-[#24242a] pb-2">
+              Vidisha Localities
+            </h3>
+            <ul className="space-y-2 text-xs sm:text-sm">
+              <li>
+                <Link to="/locality/station-road" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Station Road
                 </Link>
               </li>
               <li>
-                <Link to="/gyms-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
-                  Gyms & Fitness Clubs
+                <Link to="/locality/durga-nagar" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Durga Nagar
                 </Link>
               </li>
               <li>
-                <Link to="/offers" className="text-gold-400 hover:text-gold-300 transition-colors font-medium">
-                  Exclusive City Offers
+                <Link to="/locality/khariphatak" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Khariphatak
+                </Link>
+              </li>
+              <li>
+                <Link to="/locality/madhavganj" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Madhavganj
+                </Link>
+              </li>
+              <li>
+                <Link to="/locality/tilak-chowk" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Tilak Chowk
+                </Link>
+              </li>
+              <li>
+                <Link to="/locality/bada-bazar" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Bada Bazar
+                </Link>
+              </li>
+              <li>
+                <Link to="/locality/civil-lines" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Civil Lines
+                </Link>
+              </li>
+              <li>
+                <Link to="/localities" className="text-gold-400 hover:text-gold-300 transition-colors font-medium">
+                  View All Localities →
                 </Link>
               </li>
             </ul>

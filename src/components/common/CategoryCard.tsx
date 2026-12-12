@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { DynamicIcon } from './DynamicIcon';
 import { Category } from '../../types';
 import { ChevronRight } from 'lucide-react';
+import { getCategoryCanonicalPath } from '../../utils/seoHelpers';
 
 interface CategoryCardProps {
   category: Category;
@@ -10,10 +11,12 @@ interface CategoryCardProps {
 }
 
 export const CategoryCard: React.FC<CategoryCardProps> = ({ category, compact = false }) => {
+  const categoryPath = getCategoryCanonicalPath(category);
+
   if (compact) {
     return (
       <Link
-        to={`/category/${category.slug}`}
+        to={categoryPath}
         className="flex flex-col items-center justify-center p-3.5 sm:p-4 bg-[#141417] rounded-2xl border border-[#26262e] shadow-md hover:border-gold-500/50 hover:shadow-[0_4px_20px_rgba(212,168,49,0.15)] transition-all duration-300 group text-center"
       >
         <div className="w-12 h-12 rounded-2xl bg-[#1c1c22] text-gold-400 flex items-center justify-center mb-2.5 group-hover:bg-gradient-to-tr group-hover:from-gold-500 group-hover:to-gold-600 group-hover:text-dark-950 transition-all duration-300 border border-[#2e2e38]">
@@ -28,7 +31,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, compact = 
 
   return (
     <Link
-      to={`/category/${category.slug}`}
+      to={categoryPath}
       className="flex items-start p-4.5 bg-[#141417] rounded-2xl border border-[#26262e] shadow-md hover:border-gold-500/50 hover:shadow-[0_6px_25px_rgba(212,168,49,0.15)] transition-all duration-300 group"
     >
       <div className="w-12 h-12 rounded-2xl bg-[#1c1c22] text-gold-400 flex items-center justify-center shrink-0 mr-4 group-hover:bg-gradient-to-tr group-hover:from-gold-500 group-hover:to-gold-600 group-hover:text-dark-950 transition-all duration-300 border border-[#2e2e38]">

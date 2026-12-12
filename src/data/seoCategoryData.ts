@@ -10,6 +10,12 @@ export interface SEOCategoryConfig {
   categoryId: string;
   categorySlug: string;
   categoryName: string;
+  /** Additional category IDs that belong on this landing page (e.g. repair services = home + bike repair). */
+  matchCategoryIds?: string[];
+  /** Optional keywords matched against category, subcategory, services, name, or description. */
+  matchKeywords?: string[];
+  /** When true, includes all published businesses across categories (e.g. /shops-in-vidisha). */
+  matchAllPublished?: boolean;
   iconName: string;
   title: string;
   metaDescription: string;
@@ -28,6 +34,467 @@ export interface SEOCategoryConfig {
 }
 
 export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
+  shops: {
+    key: 'shops',
+    path: '/shops-in-vidisha',
+    categoryId: 'all-shops',
+    categorySlug: 'categories',
+    categoryName: 'Shops & Businesses',
+    matchAllPublished: true,
+    iconName: 'Store',
+    title: 'All Shops & Businesses in Vidisha – Verified Local Directory | Vidisha City',
+    metaDescription:
+      'Browse all verified shops, showrooms, service providers, clinics, and local businesses in Vidisha, Madhya Pradesh with addresses, hours, and phone numbers.',
+    h1: 'All Verified Shops & Businesses in Vidisha, Madhya Pradesh',
+    subtitle:
+      'Discover trusted retail shops, markets, healthcare providers, eateries, and essential services across Vidisha (464001).',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Bada Bazar', 'Madhavganj', 'Tilak Chowk', 'Civil Lines', 'Durga Nagar', 'Khariphatak'],
+    editorialGuide: {
+      overview:
+        'Vidisha City connects residents and visitors directly with genuine shops and businesses operating across Vidisha, Madhya Pradesh. From traditional market lanes in Bada Bazar, Madhavganj, and Tilak Chowk to modern showrooms and clinics on Station Road and Civil Lines, every published listing includes verified contact details, physical address, and business hours.',
+      highlights: [
+        {
+          title: 'Direct Contact Without Middlemen',
+          description:
+            'Call or message local Vidisha shop owners directly via phone or WhatsApp to confirm product availability, pricing, and timings.',
+        },
+        {
+          title: 'Organized by Category & Locality',
+          description:
+            'Filter shops by neighborhood such as Station Road, Bada Bazar, Durga Nagar, Khariphatak, Madhavganj, Tilak Chowk, and Civil Lines.',
+        },
+        {
+          title: 'Verified Business Details',
+          description:
+            'Published profiles feature accurate addresses, Google Maps directions, opening hours, and listed products or services.',
+        },
+      ],
+      localitiesAdvice:
+        'For wedding shopping, apparel, and sweets, explore Bada Bazar and Tilak Chowk. For electronics, hotels, and dining, visit Station Road and Civil Lines.',
+      bookingAdvice:
+        'Most retail shops in Vidisha operate from 10:00 AM to 8:30 PM, with some markets observing a weekly off on specific days—check individual shop hours before visiting.',
+    },
+    faqs: [
+      {
+        question: 'How can I find shops near my area in Vidisha?',
+        answer:
+          'Use the locality filter above or visit our dedicated locality pages for Station Road, Durga Nagar, Khariphatak, Madhavganj, Tilak Chowk, Bada Bazar, and Civil Lines.',
+      },
+      {
+        question: 'How do I add my shop to Vidisha City?',
+        answer:
+          'Business owners in Vidisha can submit their establishment details through the List Your Business page for administrative verification.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Mobile Shops in Vidisha', url: '/mobile-shops-in-vidisha' },
+      { label: 'Grocery Shops in Vidisha', url: '/grocery-shops-in-vidisha' },
+      { label: 'Clothing Shops in Vidisha', url: '/clothing-shops-in-vidisha' },
+      { label: 'Browse by Locality', url: '/localities' },
+    ],
+  },
+
+  mobiles: {
+    key: 'mobiles',
+    path: '/mobile-shops-in-vidisha',
+    categoryId: 'cat-electronics',
+    categorySlug: 'electronics-and-mobiles',
+    categoryName: 'Mobile Shops',
+    matchCategoryIds: ['cat-electronics', 'cat-mobiles'],
+    matchKeywords: ['mobile', 'smartphone', 'iphone', 'phone', 'telecom', 'sim', 'accessories', 'charger', 'earphone'],
+    iconName: 'Smartphone',
+    title: 'Mobile Shops in Vidisha – Smartphones, Accessories & Repair | Vidisha City',
+    metaDescription:
+      'Find verified mobile shops in Vidisha, MP. Compare smartphone dealers, genuine mobile accessories, screen replacement, and repair shops with addresses and contact numbers.',
+    h1: 'Mobile Shops & Smartphone Stores in Vidisha, Madhya Pradesh',
+    subtitle:
+      'Authorized smartphone retailers, mobile accessories stores, and phone repair centres across Station Road, Tilak Chowk, and Bada Bazar.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Mobile Shops in Vidisha', url: '/mobile-shops-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Tilak Chowk', 'Madhavganj', 'Bada Bazar', 'Civil Lines', 'Khariphatak', 'Durga Nagar'],
+    editorialGuide: {
+      overview:
+        'Whether you are buying a new Android or iOS smartphone, looking for genuine chargers and tempered glass, or needing quick mobile screen and battery repair, Vidisha’s mobile dealers offer multi-brand options with local warranty support.',
+      highlights: [
+        {
+          title: 'Multi-Brand Smartphone Showrooms',
+          description:
+            'Compare latest 5G smartphones, EMI finance options, and exchange offers directly with authorized mobile retailers in Vidisha.',
+        },
+        {
+          title: 'Accessories & Protection',
+          description:
+            'Find original data cables, power banks, Bluetooth audio gear, back covers, and screen protectors across central Vidisha markets.',
+        },
+        {
+          title: 'Mobile Repair & Servicing',
+          description:
+            'Connect with local technicians for display replacement, charging port repair, battery replacement, and software troubleshooting.',
+        },
+      ],
+      localitiesAdvice:
+        'Station Road, Tilak Chowk, and Madhavganj host a dense concentration of mobile showrooms and repair counters.',
+      bookingAdvice:
+        'Call ahead to confirm stock of specific smartphone models or spare parts before visiting the store.',
+    },
+    faqs: [
+      {
+        question: 'Where are the main mobile markets in Vidisha?',
+        answer:
+          'Station Road, Tilak Chowk, and Madhavganj are the primary hubs for smartphone stores, accessories, and mobile servicing in Vidisha.',
+      },
+      {
+        question: 'Do mobile shops in Vidisha offer EMI and exchange?',
+        answer:
+          'Many authorized smartphone dealers in Vidisha support zero-down-payment EMI schemes and old-phone exchange; contact the store directly for current eligibility.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Electronics Shops in Vidisha', url: '/electronics-shops-in-vidisha' },
+      { label: 'Repair Services in Vidisha', url: '/repair-services-in-vidisha' },
+      { label: 'Station Road Businesses', url: '/locality/station-road' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
+  grocery: {
+    key: 'grocery',
+    path: '/grocery-shops-in-vidisha',
+    categoryId: 'cat-grocery',
+    categorySlug: 'grocery-and-supermarkets',
+    categoryName: 'Grocery and Supermarkets',
+    matchCategoryIds: ['cat-grocery'],
+    matchKeywords: ['grocery', 'kirana', 'supermarket', 'mart', 'grains', 'provisions', 'ration', 'dairy'],
+    iconName: 'ShoppingBag',
+    title: 'Grocery Shops in Vidisha – Kirana Stores & Supermarkets | Vidisha City',
+    metaDescription:
+      'Discover verified grocery shops, kirana stores, and supermarkets in Vidisha, MP. Find daily essentials, grains, pulses, spices, and home delivery contacts.',
+    h1: 'Grocery Shops, Kirana Stores & Supermarkets in Vidisha',
+    subtitle:
+      'Trusted neighborhood kirana stores, wholesale grain merchants, and modern supermarkets serving Vidisha families.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Grocery Shops in Vidisha', url: '/grocery-shops-in-vidisha' },
+    ],
+    localities: ['Bada Bazar', 'Durga Nagar', 'Station Road', 'Madhavganj', 'Tilak Chowk', 'Civil Lines', 'Khariphatak'],
+    editorialGuide: {
+      overview:
+        'Vidisha’s grocery ecosystem blends traditional wholesale grain and kirana stores with self-service supermarkets. Shoppers can source Sharbati wheat, pulses, spices, edible oils, packaged foods, and household cleaning supplies across every major locality.',
+      highlights: [
+        {
+          title: 'Grains, Pulses & Spices',
+          description:
+            'Vidisha is known across Madhya Pradesh for quality wheat and pulses, with established wholesale and retail kirana stores offering bulk and monthly ration packs.',
+        },
+        {
+          title: 'Neighborhood Supermarkets',
+          description:
+            'Modern mini-marts in residential neighborhoods provide packaged groceries, dairy products, snacks, and personal care under one roof.',
+        },
+        {
+          title: 'Local Home Delivery',
+          description:
+            'Many kirana shops and supermarkets accept monthly grocery lists over WhatsApp for convenient neighborhood delivery.',
+        },
+      ],
+      localitiesAdvice:
+        'Bada Bazar and Madhavganj are popular for wholesale and bulk ration shopping, while Durga Nagar, Civil Lines, and Khariphatak offer convenient neighborhood marts.',
+      bookingAdvice:
+        'Share your monthly list on WhatsApp or call the store directly to check same-day home delivery availability in your colony.',
+    },
+    faqs: [
+      {
+        question: 'Do grocery stores in Vidisha take orders on WhatsApp?',
+        answer:
+          'Yes, many local kirana stores and supermarkets in Vidisha accept grocery lists via phone call or WhatsApp.',
+      },
+      {
+        question: 'Where can I buy wholesale groceries and grains in Vidisha?',
+        answer:
+          'Bada Bazar and Madhavganj feature established wholesale and semi-wholesale kirana merchants.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Bada Bazar Shops', url: '/locality/bada-bazar' },
+      { label: 'Durga Nagar Shops', url: '/locality/durga-nagar' },
+      { label: 'Bakeries & Sweets', url: '/category/bakeries-and-sweets' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
+  medicalStores: {
+    key: 'medicalStores',
+    path: '/medical-stores-in-vidisha',
+    categoryId: 'cat-medical-stores',
+    categorySlug: 'medical-stores',
+    categoryName: 'Medical Stores & Pharmacies',
+    matchCategoryIds: ['cat-medical-stores', 'cat-medical', 'cat-pharmacy', 'cat-hospitals', 'cat-doctors'],
+    matchKeywords: ['medical store', 'pharmacy', 'chemist', 'medicine', 'pharma', 'drug', 'surgical', 'apollo', 'medplus'],
+    iconName: 'Pill',
+    title: 'Medical Stores in Vidisha – Pharmacies & Chemists | Vidisha City',
+    metaDescription:
+      'Find verified medical stores, chemist shops, and 24-hour pharmacies in Vidisha, MP with addresses, phone numbers, and nearby clinic locations.',
+    h1: 'Medical Stores, Chemists & Pharmacies in Vidisha, Madhya Pradesh',
+    subtitle:
+      'Verified pharmacy outlets, prescription chemists, and surgical supply stores across Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Medical Stores in Vidisha', url: '/medical-stores-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Civil Lines', 'Durga Nagar', 'Khariphatak', 'Madhavganj', 'Tilak Chowk', 'Bada Bazar'],
+    editorialGuide: {
+      overview:
+        'Access to genuine medicines and healthcare essentials is critical for families in Vidisha. Local medical stores supply prescription medicines, generic alternatives, baby care, orthopedic supports, and home health monitoring devices.',
+      highlights: [
+        {
+          title: 'Prescription & Generic Medicines',
+          description:
+            'Licensed chemists stocking everyday prescriptions, chronic care medications, and surgical consumables.',
+        },
+        {
+          title: 'Hospital-Adjacent Pharmacies',
+          description:
+            'Pharmacies near clinics and nursing homes often maintain extended evening and night hours for urgent needs.',
+        },
+        {
+          title: 'Direct Availability Check',
+          description:
+            'Call or message pharmacies directly to verify medicine availability before traveling across town.',
+        },
+      ],
+      localitiesAdvice:
+        'Medical stores cluster around Station Road, Civil Lines, Shastri Nagar, and major hospital corridors, with neighborhood chemists in Durga Nagar and Khariphatak.',
+      bookingAdvice:
+        'Always carry a valid doctor’s prescription for scheduled medications and verify expiry dates at pickup.',
+    },
+    faqs: [
+      {
+        question: 'How can I check if a medicine is in stock at a Vidisha medical store?',
+        answer:
+          'You can call or send a WhatsApp inquiry directly to the verified pharmacy numbers listed on Vidisha City.',
+      },
+      {
+        question: 'Where are medical stores located in Vidisha?',
+        answer:
+          'Chemists operate across Station Road, Civil Lines, Madhavganj, Durga Nagar, Khariphatak, and near hospitals.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
+      { label: 'Hospitals in Vidisha', url: '/hospitals-in-vidisha' },
+      { label: 'Civil Lines Businesses', url: '/locality/civil-lines' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
+  clothing: {
+    key: 'clothing',
+    path: '/clothing-shops-in-vidisha',
+    categoryId: 'cat-clothing',
+    categorySlug: 'clothing-and-fashion',
+    categoryName: 'Clothing and Fashion',
+    matchCategoryIds: ['cat-clothing'],
+    matchKeywords: ['clothing', 'saree', 'garment', 'fashion', 'bridal', 'kurta', 'menswear', 'kids wear', 'boutique', 'textile'],
+    iconName: 'Shirt',
+    title: 'Clothing Shops in Vidisha – Sarees, Menswear & Bridal Showrooms | Vidisha City',
+    metaDescription:
+      'Explore clothing shops in Vidisha, MP. Discover saree emporiums, bridal lehengas, menswear showrooms, kids wear, and tailoring boutiques in Bada Bazar & Tilak Chowk.',
+    h1: 'Clothing Shops, Saree Showrooms & Fashion Stores in Vidisha',
+    subtitle:
+      'Traditional Chanderi sarees, wedding trousseaus, menswear, kids garments, and everyday fashion across Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Clothing Shops in Vidisha', url: '/clothing-shops-in-vidisha' },
+    ],
+    localities: ['Bada Bazar', 'Tilak Chowk', 'Madhavganj', 'Station Road', 'Civil Lines', 'Durga Nagar'],
+    editorialGuide: {
+      overview:
+        'Vidisha is a regional destination for textile and wedding apparel shopping, especially renowned for Chanderi and Maheshwari sarees, bridal lehengas, suiting-shirting, and readymade family fashion.',
+      highlights: [
+        {
+          title: 'Bridal & Festive Saree Emporiums',
+          description:
+            'Explore handloom Chanderi, silk, and designer sarees curated for weddings and festive occasions.',
+        },
+        {
+          title: 'Menswear & Ethnic Tailoring',
+          description:
+            'Multi-brand shirts, denim, formal suiting fabrics, sherwanis, and custom ethnic wear showrooms.',
+        },
+        {
+          title: 'Kids & Everyday Readymades',
+          description:
+            'Family apparel stores offering seasonal collections for infants, school-age children, and casual daily wear.',
+        },
+      ],
+      localitiesAdvice:
+        'Bada Bazar and Tilak Chowk are Vidisha’s traditional heartland for sarees, wedding shopping, and cloth merchants, while Station Road and Madhavganj offer readymade brand showrooms.',
+      bookingAdvice:
+        'During wedding seasons and festivals, visit earlier in the afternoon to avoid peak evening market crowds.',
+    },
+    faqs: [
+      {
+        question: 'Which market in Vidisha is best for sarees and wedding clothes?',
+        answer:
+          'Bada Bazar and Tilak Chowk are the primary markets in Vidisha for sarees, bridal wear, and wedding textiles.',
+      },
+      {
+        question: 'Can I find branded readymade garments in Vidisha?',
+        answer:
+          'Yes, multi-brand family garment showrooms on Station Road, Madhavganj, and Bada Bazar stock branded menswear, womenswear, and kids clothing.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Bada Bazar Shops', url: '/locality/bada-bazar' },
+      { label: 'Tilak Chowk Shops', url: '/locality/tilak-chowk' },
+      { label: 'Gift Shops in Vidisha', url: '/category/gift-shops' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
+  electronics: {
+    key: 'electronics',
+    path: '/electronics-shops-in-vidisha',
+    categoryId: 'cat-electronics',
+    categorySlug: 'electronics-and-mobiles',
+    categoryName: 'Electronics and Mobiles',
+    matchCategoryIds: ['cat-electronics'],
+    matchKeywords: ['electronics', 'tv', 'fridge', 'refrigerator', 'washing machine', 'ac', 'cooler', 'laptop', 'inverter', 'battery', 'mobile'],
+    iconName: 'Tv',
+    title: 'Electronics Shops in Vidisha – Appliances, TVs, Laptops & Inverters | Vidisha City',
+    metaDescription:
+      'Find verified electronics shops in Vidisha, MP. Compare LED TVs, refrigerators, air conditioners, laptops, inverters, and home appliances with contact numbers.',
+    h1: 'Electronics Shops & Home Appliance Showrooms in Vidisha',
+    subtitle:
+      'Trusted dealers for LED TVs, refrigerators, ACs, washing machines, laptops, inverters, and electrical appliances in Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Electronics Shops in Vidisha', url: '/electronics-shops-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Tilak Chowk', 'Madhavganj', 'Civil Lines', 'Bada Bazar', 'Khariphatak'],
+    editorialGuide: {
+      overview:
+        'Electronics showrooms in Vidisha supply home appliances, personal computing, power backup solutions, and kitchen electronics with manufacturer warranty and local installation support.',
+      highlights: [
+        {
+          title: 'Major Home Appliances',
+          description:
+            'Air conditioners, desert coolers, frost-free refrigerators, washing machines, and smart LED TVs from leading brands.',
+        },
+        {
+          title: 'Inverters, Batteries & Solar',
+          description:
+            'Reliable sine-wave inverters, tubular batteries, and voltage stabilizers essential for home and shop backup.',
+        },
+        {
+          title: 'Laptops, Printers & Accessories',
+          description:
+            'Desktop setups, student laptops, CCTV cameras, Wi-Fi routers, and computer peripherals.',
+        },
+      ],
+      localitiesAdvice:
+        'Station Road, Madhavganj, and Tilak Chowk feature established multi-brand electronics showrooms with delivery and installation across Vidisha.',
+      bookingAdvice:
+        'Ask about brand installation timelines, zero-cost EMI schemes, and old-appliance exchange before finalizing your purchase.',
+    },
+    faqs: [
+      {
+        question: 'Do electronics stores in Vidisha provide home delivery and installation?',
+        answer:
+          'Yes, most appliance showrooms in Vidisha arrange local delivery and coordinate brand technician installation for ACs, TVs, and washing machines.',
+      },
+      {
+        question: 'Where can I buy inverters and batteries in Vidisha?',
+        answer:
+          'Station Road and Madhavganj have dedicated power-backup and electronics dealers stocking inverters and batteries.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Mobile Shops in Vidisha', url: '/mobile-shops-in-vidisha' },
+      { label: 'Repair Services in Vidisha', url: '/repair-services-in-vidisha' },
+      { label: 'Furniture Shops in Vidisha', url: '/furniture-shops-in-vidisha' },
+      { label: 'Madhavganj Shops', url: '/locality/madhavganj' },
+    ],
+  },
+
+  furniture: {
+    key: 'furniture',
+    path: '/furniture-shops-in-vidisha',
+    categoryId: 'cat-furniture',
+    categorySlug: 'furniture-and-home-decor',
+    categoryName: 'Furniture and Home Decor',
+    matchCategoryIds: ['cat-furniture'],
+    matchKeywords: ['furniture', 'sofa', 'bed', 'almirah', 'wardrobe', 'mattress', 'dining table', 'office chair', 'wood', 'decor'],
+    iconName: 'Armchair',
+    title: 'Furniture Shops in Vidisha – Sofas, Beds, Almirahs & Decor | Vidisha City',
+    metaDescription:
+      'Discover verified furniture shops in Vidisha, MP. Explore wooden beds, sofa sets, steel almirahs, office furniture, mattresses, and home decor showrooms.',
+    h1: 'Furniture Shops & Home Decor Showrooms in Vidisha',
+    subtitle:
+      'Teak and sheesham wood furniture, modular wardrobes, sofa sets, mattresses, and office seating in Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Furniture Shops in Vidisha', url: '/furniture-shops-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Sanchi Road', 'Madhavganj', 'Bada Bazar', 'Tilak Chowk', 'Civil Lines'],
+    editorialGuide: {
+      overview:
+        'Whether furnishing a new home, upgrading a bedroom, or setting up an office in Vidisha, local furniture showrooms and workshops offer both ready-made and custom-crafted wooden and steel furniture.',
+      highlights: [
+        {
+          title: 'Solid Wood & Wedding Furniture',
+          description:
+            'Crafted double beds, dining tables, dressing tables, and teakwood sofa sets built for long-term durability.',
+        },
+        {
+          title: 'Steel Almirahs & Storage',
+          description:
+            'Powder-coated steel wardrobes, office filing cabinets, and modular storage units.',
+        },
+        {
+          title: 'Mattresses & Soft Furnishings',
+          description:
+            'Orthopedic and memory-foam mattresses, curtains, cushions, and interior decor accents.',
+        },
+      ],
+      localitiesAdvice:
+        'Large furniture showrooms are located along Station Road, Sanchi Road, and Madhavganj, with easy transport access for home delivery.',
+      bookingAdvice:
+        'Confirm wood type, warranty terms, and local delivery charges before placing custom furniture orders.',
+    },
+    faqs: [
+      {
+        question: 'Can I order custom-sized beds or sofas in Vidisha?',
+        answer:
+          'Yes, many furniture showrooms and timber workshops in Vidisha accept custom dimensions and fabric/finish selections.',
+      },
+      {
+        question: 'Do furniture shops in Vidisha deliver locally?',
+        answer:
+          'Most showrooms arrange tempo or loader delivery across Vidisha city and nearby tehsils.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Electronics Shops in Vidisha', url: '/electronics-shops-in-vidisha' },
+      { label: 'Home Repair Services', url: '/repair-services-in-vidisha' },
+      { label: 'Station Road Businesses', url: '/locality/station-road' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
   restaurants: {
     key: 'restaurants',
     path: '/restaurants-in-vidisha',
@@ -36,62 +503,57 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categoryName: 'Restaurants and Cafes',
     iconName: 'UtensilsCrossed',
     title: 'Restaurants in Vidisha – Best Places to Eat, Pure Veg & Cafes | Vidisha City',
-    metaDescription: 'Discover the best restaurants in Vidisha. Explore pure vegetarian thalis, multi-cuisine family dining, cafes, and famous sweet shops with addresses, phone numbers, and reviews.',
-    h1: 'Best Restaurants and Cafes in Vidisha, Madhya Pradesh',
-    subtitle: 'From authentic Malwi thalis and hot jalebis to modern rooftop dining and cozy cafes in Vidisha.',
+    metaDescription: 'Discover verified restaurants and cafes in Vidisha. Explore pure vegetarian thalis, multi-cuisine family dining, cafes, and sweet shops with addresses and contacts.',
+    h1: 'Restaurants and Cafes in Vidisha, Madhya Pradesh',
+    subtitle: 'From authentic pure-veg family thalis and hot jalebis to cozy cafes and dining destinations in Vidisha.',
     breadcrumbs: [
       { name: 'Home', url: '/' },
       { name: 'Categories', url: '/categories' },
       { name: 'Restaurants in Vidisha', url: '/restaurants-in-vidisha' },
     ],
-    localities: ['Station Road', 'Bada Bazar', 'Civil Lines', 'Ahmadpur Road', 'Sanchi Road', 'Kharipathak'],
+    localities: ['Station Road', 'Bada Bazar', 'Civil Lines', 'Madhavganj', 'Durga Nagar', 'Khariphatak'],
     editorialGuide: {
       overview:
-        'Vidisha has a rich culinary tradition influenced by both Malwa and Bundelkhand flavors. The city is renowned for its traditional pure vegetarian family dining, morning breakfast traditions like hot poha jalebi and kachoris, executive lunch thalis, and festive sweet marts. Whether you are searching for comfortable AC family dining near the railway station or an evening fast food joint with friends, Vidisha offers delightful options.',
+        'Vidisha has a rich culinary tradition influenced by Malwa and Bundelkhand flavors. The city is well known for pure vegetarian family dining, morning poha-jalebi and kachoris, executive lunch thalis, and festive sweet marts.',
       highlights: [
         {
-          title: 'Pure Vegetarian Dining Assurance',
+          title: 'Pure Vegetarian Family Dining',
           description:
-            'Most established dining destinations in Vidisha maintain strict pure-vegetarian kitchens serving authentic North Indian curries, paneer delicacies, and royal thalis prepared in desi ghee.',
+            'Established dining destinations in Vidisha serve North Indian curries, paneer dishes, South Indian snacks, and traditional thalis.',
         },
         {
-          title: 'Signature Morning Breakfast Culture',
+          title: 'Morning Breakfast & Sweets',
           description:
-            'Locals swear by morning breakfast spots across Station Road and Bada Bazar for freshly fried heeng kachoris, crispy samosas, poha topped with ratlami sev, and warm jalebis.',
+            'Station Road and Bada Bazar are popular morning stops for freshly prepared kachoris, samosas, poha, and warm jalebis.',
         },
         {
           title: 'Modern Cafes & Fast Food',
           description:
-            'Young diners and families enjoy a growing selection of pizza outlets, burger bars, espresso cafes, and dessert parlours offering comfortable air-conditioned seating and home delivery.',
+            'Cafes, pizza outlets, and dessert parlours across Civil Lines and Station Road offer comfortable seating and quick bites.',
         },
       ],
       localitiesAdvice:
-        'Station Road hosts premier family restaurants and sweet shops ideal for train travellers. Bada Bazar is historic for street treats, namkeen, and festive sweets. Ahmadpur Road and Civil Lines are popular for modern cafes.',
+        'Station Road hosts family restaurants ideal for travelers, Bada Bazar is famous for street snacks and sweets, and Civil Lines offers quiet cafe seating.',
       bookingAdvice:
-        'During festival seasons (Diwali, Holi, Rakshabandhan) and wedding months, advance table reservations and bulk sweet orders are strongly recommended.',
+        'During festivals and weekends, call ahead for family table reservations or bulk sweet orders.',
     },
     faqs: [
       {
         question: 'Are pure vegetarian restaurants available in Vidisha?',
         answer:
-          'Yes, the vast majority of family restaurants and dining halls in Vidisha are 100% pure vegetarian, offering traditional thalis, North Indian gravies, and South Indian snacks.',
+          'Yes, most family restaurants and dining halls in Vidisha serve 100% pure vegetarian menus with North Indian, South Indian, and thali options.',
       },
       {
-        question: 'Where can I find the best breakfast and sweets in Vidisha?',
+        question: 'Where can I find breakfast and sweets in Vidisha?',
         answer:
-          'Station Road and the Bada Bazar market are legendary for breakfast delicacies like poha-jalebi, samosa-kachori, and sweet shops offering mawa jalebi and sonroll.',
-      },
-      {
-        question: 'Do restaurants in Vidisha offer home delivery?',
-        answer:
-          'Yes, several verified restaurants in Vidisha offer direct delivery or phone order service across major residential localities like Civil Lines, Mukharji Nagar, and Shastri Nagar.',
+          'Station Road and Bada Bazar are well-known areas for morning poha-jalebi, samosa-kachori, and traditional sweet shops.',
       },
     ],
     relatedSearches: [
       { label: 'Hotels in Vidisha', url: '/hotels-in-vidisha' },
       { label: 'Bakeries & Sweets in Vidisha', url: '/category/bakeries-and-sweets' },
-      { label: 'Offers & Discounts in Vidisha', url: '/offers' },
-      { label: 'City Business Directory', url: '/categories' },
+      { label: 'Station Road Businesses', url: '/locality/station-road' },
+      { label: 'Bada Bazar Businesses', url: '/locality/bada-bazar' },
     ],
   },
 
@@ -102,62 +564,57 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categorySlug: 'hotels-and-resorts',
     categoryName: 'Hotels and Resorts',
     iconName: 'Hotel',
-    title: 'Hotels in Vidisha – Best Lodges, AC Rooms & Resorts | Vidisha City',
-    metaDescription: 'Find and book verified hotels in Vidisha, MP. Compare AC rooms, budget stays, banquet lodges near Vidisha Railway Station & Sanchi Stupa with amenities and contacts.',
-    h1: 'Top Hotels, Lodges and Resorts in Vidisha',
-    subtitle: 'Safe, verified accommodations with modern amenities for pilgrims, tourists, and business visitors in Vidisha.',
+    title: 'Hotels in Vidisha – Lodges, AC Rooms & Resorts | Vidisha City',
+    metaDescription: 'Find verified hotels and lodges in Vidisha, MP. Compare AC rooms, family stays, and banquet lodges near Vidisha Railway Station & Sanchi Road with contact details.',
+    h1: 'Hotels, Lodges and Resorts in Vidisha, Madhya Pradesh',
+    subtitle: 'Verified accommodations for families, pilgrims visiting Sanchi Stupa, and business travelers in Vidisha.',
     breadcrumbs: [
       { name: 'Home', url: '/' },
       { name: 'Categories', url: '/categories' },
       { name: 'Hotels in Vidisha', url: '/hotels-in-vidisha' },
     ],
-    localities: ['Station Road', 'Civil Lines', 'Sanchi Road', 'Ahmadpur Road', 'Bypass Road'],
+    localities: ['Station Road', 'Civil Lines', 'Sanchi Road', 'Khariphatak', 'Madhavganj'],
     editorialGuide: {
       overview:
-        'Vidisha serves as a vital gateway for tourists exploring UNESCO World Heritage Sanchi Stupa (just 9 km away), the ancient Udayagiri Caves (5 km away), and the monumental Heliodorus Pillar. Accommodation in Vidisha ranges from reliable railway station lodges to elegant AC hotels with banquet facilities, vegetarian dining, and 24-hour room service.',
+        'Vidisha serves as a convenient gateway for visitors exploring UNESCO World Heritage Sanchi Stupa (9 km away), Udayagiri Caves (5 km away), and the Heliodorus Pillar. Accommodations range from railway station lodges to AC hotels and banquet lawns.',
       highlights: [
         {
-          title: 'Prime Station Proximity',
+          title: 'Railway Station Proximity',
           description:
-            'Hotels located along Station Road and Civil Lines provide hassle-free access for guests arriving via superfast express trains from Bhopal, Delhi, Mumbai, and Jhansi.',
+            'Hotels along Station Road and Civil Lines provide convenient access for guests arriving by train.',
         },
         {
-          title: 'Tourist Friendly Amenities',
+          title: 'Sanchi & Heritage Access',
           description:
-            'Many properties provide travel desk assistance for arranging local auto-rickshaws, taxi transfers to Sanchi Stupa, Udayagiri Caves, and historical temple circuits.',
+            'Properties along Sanchi Road and central Vidisha make day trips to Sanchi Stupa and Udayagiri Caves straightforward.',
         },
         {
-          title: 'Banquets & Wedding Facilities',
+          title: 'Banquets & Family Functions',
           description:
-            'Spacious AC marriage halls, lawn resorts on Bypass Road, and banquet properties cater to Vidisha social gatherings and destination weddings.',
+            'Spacious AC marriage halls and hotel banquet spaces host social gatherings and visiting wedding guests.',
         },
       ],
       localitiesAdvice:
-        'For early morning train connections, choose Station Road. For quiet, comfortable stays close to government offices, Civil Lines is preferred. Sanchi Road provides picturesque routes toward the ancient stupas.',
+        'Choose Station Road for early train departures, Civil Lines for quiet stays near government offices, and Sanchi Road for highway access.',
       bookingAdvice:
-        'Advance booking is strongly encouraged during the Chethiyagiri Vihara festival in Sanchi (November) and winter tourist months (October to March).',
+        'Advance booking is advisable during winter tourist months (October–March) and wedding seasons.',
     },
     faqs: [
       {
-        question: 'Which hotels in Vidisha are close to the Railway Station?',
+        question: 'Which hotels in Vidisha are near the Railway Station?',
         answer:
-          'Several reliable lodges and AC hotels are situated within 500 meters of Vidisha Railway Station along Station Road, offering 24-hour check-in and power backup.',
+          'Several hotels and lodges are located along Station Road within walking or short auto distance of Vidisha Railway Station.',
       },
       {
-        question: 'Is Vidisha a good base to visit Sanchi Stupa and Udayagiri Caves?',
+        question: 'Is Vidisha convenient for visiting Sanchi Stupa?',
         answer:
-          'Yes, Vidisha is just 9 km from Sanchi and 5 km from Udayagiri Caves, making it an affordable, convenient base with regular buses, autos, and railway access.',
-      },
-      {
-        question: 'Do hotels in Vidisha have AC rooms and parking?',
-        answer:
-          'Yes, verified hotels listed on Vidisha City provide air-conditioned deluxe rooms, on-site vehicle parking, high-speed Wi-Fi, and in-room dining.',
+          'Yes, Vidisha is approximately 9 km from Sanchi Stupa and 5 km from Udayagiri Caves with regular transport options.',
       },
     ],
     relatedSearches: [
       { label: 'Restaurants in Vidisha', url: '/restaurants-in-vidisha' },
-      { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
-      { label: 'Top 10 Businesses', url: '/search' },
+      { label: 'Station Road Businesses', url: '/locality/station-road' },
+      { label: 'Civil Lines Businesses', url: '/locality/civil-lines' },
       { label: 'All Categories', url: '/categories' },
     ],
   },
@@ -169,63 +626,124 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categorySlug: 'doctors-and-dentists',
     categoryName: 'Doctors and Dentists',
     iconName: 'Stethoscope',
-    title: 'Doctors in Vidisha – Best Physicians, Dentists & Clinics | Vidisha City',
-    metaDescription: 'Find and consult verified doctors in Vidisha, MP. Search experienced general physicians, dental clinics, pediatricians, gynecologists, and specialists with clinic hours and phone numbers.',
-    h1: 'Verified Doctors, Dentists and Specialists in Vidisha',
-    subtitle: 'Trusted healthcare practitioners, specialty medical clinics, and dental care centers across Vidisha.',
+    title: 'Doctors in Vidisha – Physicians, Dentists & Clinics | Vidisha City',
+    metaDescription: 'Find verified doctors in Vidisha, MP. Search general physicians, dental clinics, pediatricians, gynecologists, and specialists with OPD hours and phone numbers.',
+    h1: 'Doctors, Dentists and Specialist Clinics in Vidisha',
+    subtitle: 'Verified medical practitioners, dental clinics, and specialist OPD consultations across Vidisha.',
     breadcrumbs: [
       { name: 'Home', url: '/' },
       { name: 'Categories', url: '/categories' },
       { name: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
     ],
-    localities: ['Shastri Nagar', 'Civil Lines', 'Station Road', 'Mukharji Nagar', 'Sanchi Road', 'Kharipathak'],
+    localities: ['Civil Lines', 'Station Road', 'Durga Nagar', 'Madhavganj', 'Khariphatak', 'Tilak Chowk'],
     editorialGuide: {
       overview:
-        'Vidisha is home to reputable medical practitioners serving the entire district and surrounding rural tehsils. With Government Medical College Hospital (Atal Bihari Vajpayee GMC) and numerous private specialty clinics, residents and visitors have access to trusted consultations in general medicine, dental care, pediatrics, obstetrics, orthopedic surgery, and ophthalmology.',
+        'Vidisha is home to experienced medical practitioners serving residents across the city and district. Residents can locate general physicians, dental clinics, pediatricians, gynecologists, and orthopedic specialists with clear clinic addresses and OPD hours.',
       highlights: [
         {
           title: 'Specialist Consultations',
           description:
-            'Access experienced MD physicians, cardiologists, chest specialists, and orthopedists with dedicated evening OPD consultation hours.',
+            'Connect with general physicians, pediatricians, gynecologists, skin specialists, and orthopedic doctors.',
         },
         {
-          title: 'Advanced Dental Care Clinics',
+          title: 'Dental Care Clinics',
           description:
-            'Modern dental clinics equipped with digital X-rays, painless root canal therapy (RCT), teeth whitening, dental implants, and orthodontic braces.',
+            'Dental clinics offering checkups, root canal treatment, scaling, fillings, and orthodontic care.',
         },
         {
-          title: 'Child and Maternal Health',
+          title: 'Direct OPD Inquiry',
           description:
-            'Dedicated pediatricians and gynecologists providing immunization, prenatal care, newborn care, and women wellness treatments.',
+            'Verify morning and evening OPD consultation timings by calling the clinic directly before visiting.',
         },
       ],
       localitiesAdvice:
-        'Shastri Nagar and Mukharji Nagar are prominent medical hubs with a cluster of doctor clinics, diagnostic pathology labs, and medical stores within walking distance.',
+        'Clinics are concentrated across Civil Lines, Station Road, Shastri Nagar, and residential hubs like Durga Nagar.',
       bookingAdvice:
-        'Most doctors hold OPD sessions between 9:00 AM – 1:00 PM and 5:00 PM – 8:30 PM. Direct phone call appointments are recommended before visiting.',
+        'Most private clinics hold morning and evening OPD sessions; call ahead to confirm doctor availability.',
     },
     faqs: [
       {
         question: 'How do I book an appointment with a doctor in Vidisha?',
         answer:
-          'You can contact verified doctor clinics directly using the verified phone numbers or WhatsApp links listed on their Vidisha City profiles.',
+          'Contact the clinic directly using the phone or WhatsApp number on their Vidisha City business profile.',
       },
       {
-        question: 'Where are the major dental clinics located in Vidisha?',
+        question: 'Where can I find dental clinics in Vidisha?',
         answer:
-          'Leading dental centers are located around Station Road, Shastri Nagar, and Mukharji Nagar, offering comprehensive oral health treatments.',
-      },
-      {
-        question: 'Are diagnostic pathology labs available near clinics?',
-        answer:
-          'Yes, major pathology diagnostic centres and pharmacies are conveniently situated in Shastri Nagar, Civil Lines, and near the District Hospital.',
+          'Dental clinics operate across Station Road, Civil Lines, Durga Nagar, and Madhavganj.',
       },
     ],
     relatedSearches: [
-      { label: 'Hospitals & Clinics in Vidisha', url: '/category/hospitals-and-clinics' },
-      { label: 'Medical Stores & Pharmacies', url: '/category/home-repair-services' },
-      { label: 'Emergency Contacts', url: '/contact' },
-      { label: 'Home Page Directory', url: '/' },
+      { label: 'Hospitals in Vidisha', url: '/hospitals-in-vidisha' },
+      { label: 'Medical Stores in Vidisha', url: '/medical-stores-in-vidisha' },
+      { label: 'Civil Lines Clinics', url: '/locality/civil-lines' },
+      { label: 'All Categories', url: '/categories' },
+    ],
+  },
+
+  hospitals: {
+    key: 'hospitals',
+    path: '/hospitals-in-vidisha',
+    categoryId: 'cat-hospitals',
+    categorySlug: 'hospitals-and-clinics',
+    categoryName: 'Hospitals and Clinics',
+    matchCategoryIds: ['cat-hospitals'],
+    matchKeywords: ['hospital', 'nursing home', 'clinic', 'pathology', 'diagnostic', 'maternity', 'emergency', 'lab'],
+    iconName: 'Building2',
+    title: 'Hospitals in Vidisha – Clinics, Nursing Homes & Diagnostics | Vidisha City',
+    metaDescription:
+      'Find verified hospitals, nursing homes, maternity centres, and diagnostic pathology labs in Vidisha, MP with addresses, hours, and emergency contact numbers.',
+    h1: 'Hospitals, Nursing Homes & Diagnostic Clinics in Vidisha',
+    subtitle:
+      'Multi-specialty healthcare centres, maternity hospitals, and pathology labs serving Vidisha district.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Hospitals in Vidisha', url: '/hospitals-in-vidisha' },
+    ],
+    localities: ['Civil Lines', 'Station Road', 'Durga Nagar', 'Khariphatak', 'Madhavganj'],
+    editorialGuide: {
+      overview:
+        'Hospitals and nursing homes in Vidisha provide inpatient care, emergency assistance, maternity facilities, surgical departments, and diagnostic pathology services for patients across Vidisha district.',
+      highlights: [
+        {
+          title: 'Multi-Specialty & Maternity Care',
+          description:
+            'Private nursing homes and hospitals offering general surgery, gynecology, pediatrics, and inpatient rooms.',
+        },
+        {
+          title: 'Diagnostic & Pathology Labs',
+          description:
+            'Blood testing, ultrasound, X-ray, and preventive health checkup facilities.',
+        },
+        {
+          title: '24/7 Emergency Contacts',
+          description:
+            'Direct hospital reception phone numbers and Google Maps navigation links for quick access.',
+        },
+      ],
+      localitiesAdvice:
+        'Major private clinics and diagnostic facilities are located around Civil Lines, Station Road, and Shastri Nagar.',
+      bookingAdvice:
+        'Keep hospital reception phone numbers saved for urgent inquiries and verify visiting hours beforehand.',
+    },
+    faqs: [
+      {
+        question: 'Where are major private hospitals and clinics located in Vidisha?',
+        answer:
+          'Private hospitals, nursing homes, and diagnostic centres are situated across Civil Lines, Station Road, and Shastri Nagar.',
+      },
+      {
+        question: 'Can I find pathology labs on Vidisha City?',
+        answer:
+          'Yes, diagnostic centres and clinics listed under Hospitals and Clinics include contact details and timings.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
+      { label: 'Medical Stores in Vidisha', url: '/medical-stores-in-vidisha' },
+      { label: 'Civil Lines Businesses', url: '/locality/civil-lines' },
+      { label: 'All Categories', url: '/categories' },
     ],
   },
 
@@ -236,63 +754,58 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categorySlug: 'coaching-centres',
     categoryName: 'Coaching Centres',
     iconName: 'GraduationCap',
-    title: 'Coaching in Vidisha – Best MPPSC, UPSC, SSC & Exam Prep | Vidisha City',
-    metaDescription: 'Find top coaching institutes in Vidisha, MP. Prepare for MPPSC, UPSC, SSC, Banking, IIT-JEE, NEET, and school board examinations with experienced faculty and mock tests.',
-    h1: 'Top Coaching Institutes & Academic Centres in Vidisha',
-    subtitle: 'Empowering students with structured exam guidance, test series, and competitive preparation in Vidisha.',
+    title: 'Coaching in Vidisha – MPPSC, UPSC, SSC, JEE & NEET Prep | Vidisha City',
+    metaDescription: 'Find verified coaching institutes in Vidisha, MP for MPPSC, SSC, Banking, IIT-JEE, NEET, and school board exam preparation with addresses and batch inquiry numbers.',
+    h1: 'Coaching Institutes & Academic Centres in Vidisha',
+    subtitle: 'Competitive exam preparation, school tuition centres, and student study libraries in Vidisha.',
     breadcrumbs: [
       { name: 'Home', url: '/' },
       { name: 'Categories', url: '/categories' },
       { name: 'Coaching in Vidisha', url: '/coaching-in-vidisha' },
     ],
-    localities: ['Station Road', 'Mukharji Nagar', 'Civil Lines', 'Shastri Nagar', 'Tilak Nagar'],
+    localities: ['Station Road', 'Civil Lines', 'Durga Nagar', 'Madhavganj', 'Tilak Chowk'],
     editorialGuide: {
       overview:
-        'Vidisha has emerged as an educational hub for students across the district preparing for competitive government examinations and national academic entrances. Coaching centres in Vidisha offer structured courses for MPPSC (State Civil Services), Sub-Inspector (MP SI), Police Constable, Staff Selection Commission (SSC), Banking exams, and high school academic foundations in Mathematics and Science.',
+        'Coaching centres in Vidisha support students preparing for MPPSC, SSC, Banking, Vyapam, IIT-JEE, NEET, and Class 9–12 board examinations alongside quiet self-study libraries.',
       highlights: [
         {
-          title: 'Government Job Competitive Prep',
+          title: 'Competitive Exam Preparation',
           description:
-            'Comprehensive courses focusing on Madhya Pradesh General Knowledge, Quantitative Aptitude, Reasoning, Hindi, and English for MPPSC, Patwari, and Vyapam exams.',
+            'Batches covering Madhya Pradesh GK, Quantitative Aptitude, Reasoning, English, and General Studies.',
         },
         {
-          title: 'Engineering & Medical Foundation',
+          title: 'School & Entrance Foundation',
           description:
-            'Foundation programs for Class 9th to 12th students preparing for IIT-JEE and NEET with regular mock tests and individual doubt-clearing sessions.',
+            'Subject coaching in Mathematics, Physics, Chemistry, Biology, and Commerce for board and entrance exams.',
         },
         {
-          title: 'Library and Study Rooms',
+          title: 'Self-Study Libraries',
           description:
-            'Air-conditioned self-study libraries with quiet reading zones, high-speed Wi-Fi, and reference book access for focused preparation.',
+            'Quiet reading rooms with Wi-Fi and dedicated study desks for full-day exam preparation.',
         },
       ],
       localitiesAdvice:
-        'Mukharji Nagar and Station Road host the largest concentration of coaching institutes, bookstores, and student study libraries.',
+        'Station Road, Mukharji Nagar, and Civil Lines host major coaching centres and student study halls.',
       bookingAdvice:
-        'New batches typically launch in April-May (post school exams) and August-September. Inquire early for batch timings and scholarship assessments.',
+        'Ask institutes about upcoming batch dates, fee structures, and demo classes before enrolling.',
     },
     faqs: [
       {
-        question: 'Which is the best coaching for MPPSC in Vidisha?',
+        question: 'Which competitive exams do Vidisha coaching centres prepare students for?',
         answer:
-          'Vidisha has several reputed civil services coaching institutes in Mukharji Nagar and Station Road that provide complete MPPSC Prelims and Mains batches with current affairs notes.',
+          'Institutes in Vidisha offer batches for MPPSC, SSC, Banking, MP Police/Patwari, IIT-JEE, NEET, and school board exams.',
       },
       {
-        question: 'Are there study libraries with Wi-Fi in Vidisha?',
+        question: 'Do coaching institutes in Vidisha offer demo classes?',
         answer:
-          'Yes, numerous self-study student libraries with air conditioning, personal desks, and high-speed internet operate 24/7 across Mukharji Nagar and Station Road.',
-      },
-      {
-        question: 'Do coaching centres in Vidisha offer demo classes?',
-        answer:
-          'Most coaching institutes provide 2 to 3 days of free demo lectures so students can evaluate the teaching pedagogy before paying course fees.',
+          'Many institutes offer introductory or demo sessions; contact the centre directly to check their current schedule.',
       },
     ],
     relatedSearches: [
       { label: 'Schools in Vidisha', url: '/category/schools-and-education' },
-      { label: 'Bookstores & Stationery', url: '/category/gift-shops' },
-      { label: 'Gyms & Fitness in Vidisha', url: '/gyms-in-vidisha' },
-      { label: 'All Directory Listings', url: '/categories' },
+      { label: 'Station Road Businesses', url: '/locality/station-road' },
+      { label: 'Gyms in Vidisha', url: '/gyms-in-vidisha' },
+      { label: 'All Categories', url: '/categories' },
     ],
   },
 
@@ -303,63 +816,124 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categorySlug: 'gyms-and-fitness',
     categoryName: 'Gyms and Fitness',
     iconName: 'Dumbbell',
-    title: 'Gyms in Vidisha – Best Fitness Clubs, Workout & Yoga | Vidisha City',
-    metaDescription: 'Discover the best gyms and fitness centers in Vidisha, MP. Modern workout equipment, certified personal trainers, weight loss, and cardio workout plans with contact details.',
-    h1: 'Best Gyms, Fitness Clubs & Yoga Centres in Vidisha',
-    subtitle: 'Transform your health with top strength equipment, cardio gyms, and professional fitness coaches in Vidisha.',
+    title: 'Gyms in Vidisha – Fitness Clubs, Workout & Yoga Centres | Vidisha City',
+    metaDescription: 'Discover verified gyms and fitness centres in Vidisha, MP. Find strength training, cardio equipment, personal trainers, and yoga studios with timings and contacts.',
+    h1: 'Gyms, Fitness Clubs & Yoga Centres in Vidisha',
+    subtitle: 'Strength training, cardio gyms, functional fitness, and yoga studios across Vidisha.',
     breadcrumbs: [
       { name: 'Home', url: '/' },
       { name: 'Categories', url: '/categories' },
       { name: 'Gyms in Vidisha', url: '/gyms-in-vidisha' },
     ],
-    localities: ['Station Road', 'Civil Lines', 'Shastri Nagar', 'Ahmadpur Road', 'Mukharji Nagar', 'Durga Nagar'],
+    localities: ['Station Road', 'Civil Lines', 'Durga Nagar', 'Khariphatak', 'Madhavganj'],
     editorialGuide: {
       overview:
-        'Fitness awareness in Vidisha is growing rapidly among youth, working professionals, and health-conscious residents. The city features modern air-conditioned gymnasiums equipped with imported strength machines, free weights, Olympic barbells, motorized treadmills, and dedicated functional workout zones. In addition, certified trainers and yoga studios provide customized guidance for weight loss, muscle building, and holistic wellness.',
+        'Fitness centres and yoga studios in Vidisha provide structured workout floors with strength machines, free weights, treadmills, and trainer supervision for residents of all age groups.',
       highlights: [
         {
-          title: 'Advanced Strength & Cardio Equipment',
+          title: 'Strength & Cardio Floors',
           description:
-            'Well-ventilated workout floors featuring multi-station cable machines, incline chest presses, power racks, elliptical trainers, and spin bikes.',
+            'Equipped workout zones featuring cable stations, free weights, squat racks, and cardio treadmills.',
         },
         {
-          title: 'Certified Personal Trainers',
+          title: 'Personal Training & Yoga',
           description:
-            'Dedicated personal training programs offering personalized workout routines, body composition analysis, and nutrition counseling tailored to individual goals.',
+            'Guided fitness programs for fat loss, strength building, flexibility, and wellness.',
         },
         {
-          title: 'Flexible Membership Packages',
+          title: 'Flexible Batch Timings',
           description:
-            'Affordable monthly, quarterly, and annual subscription packages with special discount plans for students and morning workout slots.',
+            'Morning and evening workout sessions designed for students, professionals, and families.',
         },
       ],
       localitiesAdvice:
-        'Centrally located gyms in Civil Lines and Station Road offer convenient access for morning commuters, while suburban centers in Durga Nagar and Ahmadpur Road offer spacious workout floors.',
+        'Gyms operate conveniently across Civil Lines, Station Road, Durga Nagar, and Khariphatak.',
       bookingAdvice:
-        'Most gyms provide separate workout timings for women or mixed sessions. Ask for a 1-day free trial session before enrolling in long-term memberships.',
+        'Inquire directly about monthly/quarterly plans, women’s batch timings, and trial sessions.',
     },
     faqs: [
       {
-        question: 'What are the typical gym membership fees in Vidisha?',
+        question: 'Do gyms in Vidisha have morning and evening batches?',
         answer:
-          'Monthly gym memberships in Vidisha generally range between ₹500 to ₹1,500 depending on air conditioning, imported equipment, and steam/shower facilities.',
+          'Yes, most gyms in Vidisha open early in the morning (around 5:30–6:00 AM) and operate through evening hours until 9:00–10:00 PM.',
       },
       {
-        question: 'Are there gyms in Vidisha with separate timings for women?',
+        question: 'Are separate women’s timings or trainers available?',
         answer:
-          'Yes, several fitness centers provide dedicated morning or afternoon female-only batches with female fitness instructors.',
-      },
-      {
-        question: 'Do gyms in Vidisha provide certified personal training?',
-        answer:
-          'Yes, leading fitness centers feature certified trainers who guide beginners on correct exercise form, progressive overload, and dietary planning.',
+          'Several fitness centres offer dedicated women’s batches or guided training; check directly with the gym via phone or WhatsApp.',
       },
     ],
     relatedSearches: [
       { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
       { label: 'Salons & Beauty in Vidisha', url: '/category/salons-and-beauty' },
-      { label: 'City Offers & Discounts', url: '/offers' },
-      { label: 'All Business Categories', url: '/categories' },
+      { label: 'Durga Nagar Businesses', url: '/locality/durga-nagar' },
+      { label: 'All Categories', url: '/categories' },
+    ],
+  },
+
+  repairServices: {
+    key: 'repairServices',
+    path: '/repair-services-in-vidisha',
+    categoryId: 'cat-home-repair',
+    categorySlug: 'home-repair-services',
+    categoryName: 'Repair Services',
+    matchCategoryIds: ['cat-home-repair', 'cat-bike-repair'],
+    matchKeywords: ['repair', 'electrician', 'plumber', 'ac technician', 'carpenter', 'mechanic', 'service center', 'appliance repair', 'painter'],
+    iconName: 'Wrench',
+    title: 'Repair Services in Vidisha – Electricians, Plumbers, AC & Bike Repair | Vidisha City',
+    metaDescription:
+      'Find verified repair services in Vidisha, MP. Contact electricians, plumbers, AC & fridge technicians, carpenters, appliance repair, and two-wheeler mechanics.',
+    h1: 'Repair Services & Technicians in Vidisha, Madhya Pradesh',
+    subtitle:
+      'Trusted electricians, plumbers, AC technicians, appliance repairers, carpenters, and vehicle service centres in Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Repair Services in Vidisha', url: '/repair-services-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Durga Nagar', 'Khariphatak', 'Madhavganj', 'Tilak Chowk', 'Bada Bazar', 'Civil Lines'],
+    editorialGuide: {
+      overview:
+        'Finding a reliable technician on time saves hours of hassle. Vidisha City lists verified home repair specialists, appliance technicians, electricians, plumbers, and two-wheeler mechanics so you can call or message them directly.',
+      highlights: [
+        {
+          title: 'Home Maintenance Trades',
+          description:
+            'Wiring electricians, plumbing repair, carpentry, waterproofing, and house painting contractors.',
+        },
+        {
+          title: 'AC, Fridge & Appliance Servicing',
+          description:
+            'Seasonal AC gas refilling and servicing, refrigerator repair, RO purifier maintenance, and washing machine technicians.',
+        },
+        {
+          title: 'Two-Wheeler & Auto Servicing',
+          description:
+            'Multi-brand bike mechanics, periodic servicing, puncture repair, and genuine spare parts dealers.',
+        },
+      ],
+      localitiesAdvice:
+        'Repair service providers operate across all Vidisha wards including Station Road, Durga Nagar, Khariphatak, Madhavganj, and Civil Lines.',
+      bookingAdvice:
+        'Describe the fault and share your locality when calling so the technician can carry appropriate tools and spare parts.',
+    },
+    faqs: [
+      {
+        question: 'Can I book an electrician or plumber for home visits in Vidisha?',
+        answer:
+          'Yes, most home repair technicians listed on Vidisha City provide doorstep visits across Vidisha city localities.',
+      },
+      {
+        question: 'Are AC and appliance repair technicians listed here?',
+        answer:
+          'Yes, you can contact listed AC, refrigerator, and electrical repair technicians directly by phone or WhatsApp.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Electronics Shops in Vidisha', url: '/electronics-shops-in-vidisha' },
+      { label: 'Furniture Shops in Vidisha', url: '/furniture-shops-in-vidisha' },
+      { label: 'Khariphatak Businesses', url: '/locality/khariphatak' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
     ],
   },
 };

@@ -13,6 +13,7 @@ import { CategoryService } from '../services/categoryService';
 import { StorageService, DEFAULT_VIDISHA_LOCALITIES } from '../services/storageService';
 import { BusinessCard } from '../components/business/BusinessCard';
 import { BusinessCardSkeleton } from '../components/common/SkeletonCard';
+import { SEOHead } from '../components/seo/SEOHead';
 
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -72,6 +73,12 @@ export const SearchPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+      <SEOHead
+        title="Search Vidisha City Directory | Vidisha City"
+        description="Search verified shops, restaurants, clinics, and services across Vidisha, Madhya Pradesh."
+        canonical="/search"
+        noIndex={true}
+      />
       {/* Search Header */}
       <div className="mb-8">
         <div className="inline-flex items-center space-x-1.5 text-gold-400 text-xs font-semibold uppercase tracking-wider mb-2">

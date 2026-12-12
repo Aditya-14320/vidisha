@@ -1,5 +1,6 @@
 import { StorageService } from './storageService';
 import { Category } from '../types';
+import { isBusinessPublished } from '../utils/seoHelpers';
 
 export const CategoryService = {
   /**
@@ -10,12 +11,13 @@ export const CategoryService = {
       StorageService.getCategories({ onlyActive: true }),
       StorageService.getBusinesses({ onlyApproved: true }),
     ]);
-    const approvedAndPaid = businesses.filter(b => b.approvalStatus === 'approved' && b.paymentStatus === 'paid');
+    const now = new Date();
+    const publishedBusinesses = businesses.filter(b => isBusinessPublished(b, now));
     return all
       .filter(c => c.isActive !== false)
       .map(c => ({
         ...c,
-        businessCount: approvedAndPaid.filter(b => b.categoryId === c.id).length
+        businessCount: publishedBusinesses.filter(b => b.categoryId === c.id).length
       }));
   },
 

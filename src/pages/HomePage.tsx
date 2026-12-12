@@ -5,13 +5,16 @@ import {
   Clock,
   ArrowRight,
   TrendingUp,
-  Star
+  Star,
+  MapPin
 } from 'lucide-react';
 import { Category, Business, Offer } from '../types';
 import { StorageService } from '../services/storageService';
 import { CategoryService } from '../services/categoryService';
 import { BusinessService } from '../services/businessService';
 import { OfferService } from '../services/offerService';
+import { CORE_LOCALITIES } from '../data/localityData';
+import { getLocalityCanonicalPath } from '../utils/seoHelpers';
 import { SearchBanner } from '../components/common/SearchBanner';
 import { CategoryCard } from '../components/common/CategoryCard';
 import { BusinessCard } from '../components/business/BusinessCard';
@@ -226,7 +229,7 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
             <Link
-              to="/category/restaurants-and-cafes"
+              to="/restaurants-in-vidisha"
               className="text-xs sm:text-sm font-semibold text-gold-400 hover:text-gold-300 inline-flex items-center space-x-1.5 group shrink-0"
             >
               <span>Explore Category</span>
@@ -306,6 +309,83 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
       )}
+
+      {/* Explore by Vidisha Locality & Popular Searches (Internal Linking for Local SEO) */}
+      <section className="mb-10 sm:mb-14 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-[#141417] rounded-3xl p-6 sm:p-7 border border-[#26262e] shadow-md">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#24242a]">
+            <div className="flex items-center space-x-2.5">
+              <MapPin className="w-5 h-5 text-gold-400" />
+              <h2 className="font-serif text-lg sm:text-xl font-bold text-white">
+                Explore Vidisha by Locality
+              </h2>
+            </div>
+            <Link
+              to="/localities"
+              className="text-xs font-semibold text-gold-400 hover:text-gold-300 inline-flex items-center space-x-1"
+            >
+              <span>All Areas</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <p className="text-xs text-[#a1a1aa] mb-4 font-light leading-relaxed">
+            Discover verified shops, markets, and services across key commercial and residential areas of Vidisha:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {CORE_LOCALITIES.map((loc) => (
+              <Link
+                key={loc.slug}
+                to={getLocalityCanonicalPath(loc.slug)}
+                className="px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#e4e4e7] border border-[#2e2e3a] transition-all"
+              >
+                {loc.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-[#141417] rounded-3xl p-6 sm:p-7 border border-[#26262e] shadow-md">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#24242a]">
+            <h2 className="font-serif text-lg sm:text-xl font-bold text-white">
+              Popular Local Searches in Vidisha
+            </h2>
+            <Link
+              to="/shops-in-vidisha"
+              className="text-xs font-semibold text-gold-400 hover:text-gold-300 inline-flex items-center space-x-1"
+            >
+              <span>All Shops</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <p className="text-xs text-[#a1a1aa] mb-4 font-light leading-relaxed">
+            Jump directly to dedicated Vidisha business guides and verified local listings:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: 'All Shops in Vidisha', to: '/shops-in-vidisha' },
+              { label: 'Mobile Shops', to: '/mobile-shops-in-vidisha' },
+              { label: 'Grocery Shops', to: '/grocery-shops-in-vidisha' },
+              { label: 'Medical Stores', to: '/medical-stores-in-vidisha' },
+              { label: 'Clothing Shops', to: '/clothing-shops-in-vidisha' },
+              { label: 'Electronics Shops', to: '/electronics-shops-in-vidisha' },
+              { label: 'Furniture Shops', to: '/furniture-shops-in-vidisha' },
+              { label: 'Restaurants & Cafes', to: '/restaurants-in-vidisha' },
+              { label: 'Doctors & Clinics', to: '/doctors-in-vidisha' },
+              { label: 'Hospitals', to: '/hospitals-in-vidisha' },
+              { label: 'Repair Services', to: '/repair-services-in-vidisha' },
+              { label: 'Hotels & Lodges', to: '/hotels-in-vidisha' },
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#e4e4e7] border border-[#2e2e3a] transition-all"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* CTA: List Your Business Dark Luxury Banner */}
       <section className="bg-gradient-to-r from-[#141418] via-[#1a1a22] to-[#121215] text-white rounded-3xl p-7 sm:p-12 shadow-2xl relative overflow-hidden border border-gold-500/30 mb-8">

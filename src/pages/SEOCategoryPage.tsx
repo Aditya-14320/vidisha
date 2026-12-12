@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom';
 import {
   ChevronRight,
   MapPin,
-  Star,
   CheckCircle2,
   Sparkles,
   HelpCircle,
@@ -13,57 +12,95 @@ import {
   Filter,
   ShieldCheck
 } from 'lucide-react';
-import { SEO_CATEGORY_PAGES, SEOCategoryConfig } from '../data/seoCategoryData';
-import { Business } from '../types';
+import { SEO_CATEGORY_PAGES } from '../data/seoCategoryData';
+import { Business, Category } from '../types';
 import { BusinessService } from '../services/businessService';
+import { CategoryService } from '../services/categoryService';
+import { StorageService } from '../services/storageService';
 import { BusinessCard } from '../components/business/BusinessCard';
 import { BusinessCardSkeleton } from '../components/common/SkeletonCard';
 import { DynamicIcon } from '../components/common/DynamicIcon';
 import { SEOHead } from '../components/seo/SEOHead';
 import { buildItemListSchema, buildFAQSchema } from '../utils/schemaGenerator';
+import { localityMatches, getLocalityCanonicalPath, businessMatchesSEOPage } from '../utils/seoHelpers';
 
 interface SEOCategoryPageProps {
-  categoryKey: 'restaurants' | 'hotels' | 'doctors' | 'coaching' | 'gyms';
+  categoryKey: string;
 }
 
 export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey }) => {
   const config = SEO_CATEGORY_PAGES[categoryKey];
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [liveCategory, setLiveCategory] = useState<Category | null>(null);
   const [selectedLocality, setSelectedLocality] = useState<string>('all');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!config) return;
+    let isMounted = true;
+
     async function fetchListings() {
       try {
         setLoading(true);
-        // Load approved businesses from live database / fallback
-        const list = await BusinessService.getPublicBusinesses({ categoryId: config.categoryId });
-        setBusinesses(list);
+        const [allPublished, cats] = await Promise.all([
+          BusinessService.getPublicBusinesses(),
+          CategoryService.getPublicCategories(),
+        ]);
+
+        if (!isMounted) return;
+
+        const matchedCat =
+          cats.find((c) => c.id === config.categoryId || c.slug === config.categorySlug) || null;
+        setLiveCategory(matchedCat);
+
+        const matchedBusinesses = allPublished.filter((biz) =>
+          businessMatchesSEOPage(config, biz, matchedCat?.id)
+        );
+
+        setBusinesses(matchedBusinesses);
       } catch (err) {
         console.error(`Failed to load businesses for ${config.title}:`, err);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     }
+
     fetchListings();
+    setSelectedLocality('all');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [config?.categoryId, config?.title]);
+
+    const unsubscribe = StorageService.subscribeToBusinesses(() => {
+      fetchListings();
+    }, { onlyApproved: true });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, [config]);
 
   if (!config) {
     return <Navigate to="/categories" replace />;
   }
 
-  const filteredBusinesses = selectedLocality === 'all'
-    ? businesses
-    : businesses.filter(b => (b.locality || '').toLowerCase().includes(selectedLocality.toLowerCase()));
+  const effectiveTitle = liveCategory?.seoTitle?.trim() || config.title;
+  const effectiveDescription = liveCategory?.seoDescription?.trim() || config.metaDescription;
+  const effectiveH1 = liveCategory?.h1?.trim() || config.h1;
+  const effectiveOverview = liveCategory?.seoIntro?.trim() || config.editorialGuide.overview;
 
-  // Prepare Schema.org Structured Data
+  const filteredBusinesses =
+    selectedLocality === 'all'
+      ? businesses
+      : businesses.filter((b) => localityMatches(b.locality, selectedLocality));
+
+  // Do not index empty category pages (Requirement 7)
+  const shouldNoIndex = !loading && businesses.length === 0;
+
   const itemListSchema = buildItemListSchema(
-    config.h1,
-    businesses.map(b => ({
+    effectiveH1,
+    businesses.map((b) => ({
       name: b.name,
       url: `/business/${b.slug || b.id}`,
     }))
@@ -78,17 +115,16 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-white">
-      {/* Comprehensive SEO Head */}
       <SEOHead
-        title={config.title}
-        description={config.metaDescription}
+        title={effectiveTitle}
+        description={effectiveDescription}
         canonical={config.path}
         ogType="website"
         breadcrumbs={config.breadcrumbs}
         structuredData={combinedSchema}
+        noIndex={shouldNoIndex}
       />
 
-      {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center space-x-2 text-xs text-[#a1a1aa]">
@@ -115,22 +151,21 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
           <div className="relative z-10 max-w-3xl">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#101014] border border-gold-500/40 text-gold-400 text-xs font-bold uppercase tracking-wider mb-4 shadow-sm">
               <DynamicIcon name={config.iconName} className="w-4 h-4 text-gold-400" />
-              <span>Vidisha Local Directory • Verified 2026</span>
+              <span>Vidisha Local Directory</span>
             </div>
 
             <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-4">
-              {config.h1}
+              {effectiveH1}
             </h1>
 
             <p className="text-sm sm:text-base text-[#d4d4d8] leading-relaxed font-light mb-6">
               {config.subtitle}
             </p>
 
-            {/* Quick stats & verification badges */}
             <div className="flex flex-wrap items-center gap-4 text-xs text-[#a1a1aa] pt-4 border-t border-[#2a2a34]">
               <div className="flex items-center space-x-1.5">
                 <ShieldCheck className="w-4 h-4 text-gold-400" />
-                <span className="text-white font-medium">100% Manually Verified</span>
+                <span className="text-white font-medium">Verified Local Businesses</span>
               </div>
               <div className="flex items-center space-x-1.5">
                 <MapPin className="w-4 h-4 text-gold-400" />
@@ -138,7 +173,7 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
               </div>
               <div className="flex items-center space-x-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Direct Contact • Zero Commission</span>
+                <span>Direct Phone & WhatsApp Contact</span>
               </div>
             </div>
           </div>
@@ -153,6 +188,7 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
 
           <div className="flex flex-wrap gap-2">
             <button
+              type="button"
               onClick={() => setSelectedLocality('all')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 selectedLocality === 'all'
@@ -163,9 +199,10 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
               All Localities ({businesses.length})
             </button>
             {config.localities.map((loc) => {
-              const count = businesses.filter(b => (b.locality || '').toLowerCase().includes(loc.toLowerCase())).length;
+              const count = businesses.filter((b) => localityMatches(b.locality, loc)).length;
               return (
                 <button
+                  type="button"
                   key={loc}
                   onClick={() => setSelectedLocality(loc)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
@@ -219,24 +256,46 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
               <Building2 className="w-12 h-12 text-gold-400/50 mx-auto" />
               <div className="max-w-md mx-auto">
                 <h3 className="font-serif text-lg font-bold text-white mb-1">
-                  New Listings Coming Soon
+                  No Published Listings Yet
                 </h3>
                 <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                  We are currently verifying more {config.categoryName.toLowerCase()} in{' '}
-                  {selectedLocality !== 'all' ? selectedLocality : 'Vidisha'}.
+                  There are currently no published {config.categoryName.toLowerCase()} in{' '}
+                  {selectedLocality !== 'all' ? selectedLocality : 'Vidisha'}. Once verified local businesses publish their profiles, they will appear here automatically.
                 </p>
               </div>
               <Link
                 to="/list-your-business"
                 className="inline-block px-5 py-2.5 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 font-bold text-xs shadow-md"
               >
-                Are you a local business owner? Register your establishment
+                Register Your Vidisha Business
               </Link>
             </div>
           )}
         </section>
 
-        {/* Local Expert Guide & Recommendations Section */}
+        {/* Localities Covered Section with Internal Links */}
+        <section className="mb-14 bg-[#141418] rounded-3xl p-6 sm:p-8 border border-[#26262e]">
+          <h2 className="font-serif text-lg sm:text-xl font-bold text-white mb-2">
+            Explore {config.categoryName} by Vidisha Locality
+          </h2>
+          <p className="text-xs text-[#a1a1aa] mb-4 font-light">
+            Browse local shops and services in key neighborhoods across Vidisha (PIN 464001):
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            {config.localities.map((loc) => (
+              <Link
+                key={loc}
+                to={getLocalityCanonicalPath(loc)}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#e4e4e7] border border-[#2e2e3a] transition-all"
+              >
+                <MapPin className="w-3.5 h-3.5 text-gold-400" />
+                <span>{loc}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Local Guide & Insights Section */}
         <section className="mb-14 bg-[#141418] rounded-3xl p-6 sm:p-10 border border-[#26262e] shadow-lg">
           <div className="max-w-4xl">
             <div className="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-wider mb-2">
@@ -245,14 +304,13 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
             </div>
 
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-4">
-              Complete Guide to {config.categoryName} in Vidisha
+              Guide to {config.categoryName} in Vidisha
             </h2>
 
             <p className="text-sm text-[#d4d4d8] leading-relaxed font-light mb-8">
-              {config.editorialGuide.overview}
+              {effectiveOverview}
             </p>
 
-            {/* Highlights Grid */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
               {config.editorialGuide.highlights.map((h, idx) => (
                 <div key={idx} className="p-5 rounded-2xl bg-[#1a1a22] border border-[#2e2e3a]">
@@ -267,14 +325,13 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
               ))}
             </div>
 
-            {/* Locality & Booking Advice */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#26262e] text-xs text-[#d4d4d8]">
               <div className="p-4 bg-[#101014] rounded-xl border border-[#22222a]">
                 <strong className="text-gold-400 block mb-1">Locality Advice:</strong>
                 {config.editorialGuide.localitiesAdvice}
               </div>
               <div className="p-4 bg-[#101014] rounded-xl border border-[#22222a]">
-                <strong className="text-gold-400 block mb-1">Booking & Visiting Tips:</strong>
+                <strong className="text-gold-400 block mb-1">Visiting Tips:</strong>
                 {config.editorialGuide.bookingAdvice}
               </div>
             </div>

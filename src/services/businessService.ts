@@ -1,23 +1,22 @@
 import { StorageService } from './storageService';
 import { Business, SearchFilters } from '../types';
+import { isBusinessPublished, localityMatches } from '../utils/seoHelpers';
 
 export const BusinessService = {
   /**
    * Get all businesses for public display.
-   * Strictly filters to only approved businesses and enforces expiry checks.
+   * Strictly filters to only approved, paid, published, and unexpired businesses.
    */
   async getPublicBusinesses(filters: SearchFilters = {}): Promise<Business[]> {
     const all = await StorageService.getBusinesses({ onlyApproved: true });
     const now = new Date();
 
     return all.filter((biz) => {
-      // If listing has an expiry date and it has passed, handle paid status
       if (biz.listingExpiresAt && new Date(biz.listingExpiresAt) < now) {
         biz.paymentStatus = 'expired';
       }
 
-      // Premium-only rule: Only paid businesses can have active listings
-      if (biz.approvalStatus !== 'approved' || biz.paymentStatus !== 'paid') {
+      if (!isBusinessPublished(biz, now)) {
         return false;
       }
 
@@ -26,8 +25,8 @@ export const BusinessService = {
         return false;
       }
 
-      // Filter by Locality
-      if (filters.locality && biz.locality.toLowerCase() !== filters.locality.toLowerCase()) {
+      // Filter by Locality (normalized matching)
+      if (filters.locality && !localityMatches(biz.locality, filters.locality)) {
         return false;
       }
 
@@ -36,16 +35,20 @@ export const BusinessService = {
         return false;
       }
 
-      // Filter by Query (Name, Description, Services, Address, Locality)
+      // Filter by Query (Name, Description, Services, Catalog, Address, Locality)
       if (filters.query && filters.query.trim()) {
         const q = filters.query.toLowerCase().trim();
         const matchesName = biz.name.toLowerCase().includes(q);
         const matchesDesc = biz.description.toLowerCase().includes(q);
         const matchesLoc = biz.locality.toLowerCase().includes(q) || biz.address.toLowerCase().includes(q);
         const matchesCat = biz.categoryName.toLowerCase().includes(q);
+        const matchesSubcat = (biz.subcategory || '').toLowerCase().includes(q);
         const matchesServices = biz.services?.some(s => s.toLowerCase().includes(q));
+        const matchesCatalog = biz.catalog?.some(
+          item => item.name.toLowerCase().includes(q) || (item.description || '').toLowerCase().includes(q)
+        );
 
-        if (!matchesName && !matchesDesc && !matchesLoc && !matchesCat && !matchesServices) {
+        if (!matchesName && !matchesDesc && !matchesLoc && !matchesCat && !matchesSubcat && !matchesServices && !matchesCatalog) {
           return false;
         }
       }

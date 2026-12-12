@@ -41,6 +41,28 @@ export interface Category {
   order: number;
   isActive: boolean;
   businessCount?: number;
+  h1?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoIntro?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface LocalityConfig {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  h1?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoIntro?: string;
+  landmarks?: string[];
+  pincode?: string;
+  isActive: boolean;
+  isCore?: boolean;
+  businessCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -90,6 +112,7 @@ export interface Business {
   };
   approvalStatus: ApprovalStatus;
   paymentStatus: PaymentStatus;
+  isPublished?: boolean;
   packageId: ListingPackageId;
   listingStartAt?: string;
   listingExpiresAt?: string;
@@ -98,6 +121,8 @@ export interface Business {
   isSponsored: boolean;
   rating?: number;
   reviewCount?: number;
+  seoTitle?: string;
+  seoDescription?: string;
   lastVerifiedAt?: string;
   viewCount: number;
   clickCount: number;

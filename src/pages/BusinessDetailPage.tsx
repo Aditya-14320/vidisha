@@ -26,6 +26,12 @@ import { OfferCard } from '../components/business/OfferCard';
 import { SEOHead } from '../components/seo/SEOHead';
 import { buildLocalBusinessSchema } from '../utils/schemaGenerator';
 import { getOptimizedImageUrl, getResponsiveSrcSet } from '../utils/imageOptimizer';
+import {
+  isBusinessPublished,
+  getBusinessCanonicalPath,
+  getCategoryCanonicalPath,
+  getLocalityCanonicalPath
+} from '../utils/seoHelpers';
 
 export const BusinessDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -44,7 +50,7 @@ export const BusinessDetailPage: React.FC = () => {
         setLoading(true);
         const biz = await BusinessService.getBusinessBySlug(slug);
         if (biz) {
-          if (biz.approvalStatus !== 'approved') {
+          if (!isBusinessPublished(biz)) {
             setBusiness(null);
             return;
           }
@@ -80,6 +86,11 @@ export const BusinessDetailPage: React.FC = () => {
   if (!business) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <SEOHead
+          title="Business Profile Not Found | Vidisha City"
+          description="This listing is currently unavailable or unpublished on Vidisha City."
+          noIndex={true}
+        />
         <AlertTriangle className="w-14 h-14 text-gold-400 mx-auto mb-4" />
         <h2 className="font-serif text-2xl font-bold text-white mb-2">Business Profile Not Found</h2>
         <p className="text-sm text-[#a1a1aa] mb-8 font-light">
@@ -116,28 +127,63 @@ export const BusinessDetailPage: React.FC = () => {
     BusinessService.recordInteraction(business.id, 'click').catch(console.warn);
   };
 
+  const businessCanonical = getBusinessCanonicalPath(business);
+  const categoryPath = getCategoryCanonicalPath({
+    id: business.categoryId,
+    slug: business.categorySlug,
+  });
+  const localityPath = business.locality ? getLocalityCanonicalPath(business.locality) : '/localities';
+
+  const seoTitle =
+    business.seoTitle?.trim() ||
+    `${business.name} – ${business.categoryName} in ${business.locality || 'Vidisha'} | Vidisha City`;
+  const seoDescription =
+    business.seoDescription?.trim() ||
+    `${business.name} in ${business.locality || 'Vidisha'}, Madhya Pradesh. ${business.description ? business.description.slice(0, 145) : ''} View address, hours, products, and contact details.`;
+
+  const breadcrumbItems = [
+    { name: 'Home', url: '/' },
+    { name: 'Categories', url: '/categories' },
+    { name: business.categoryName, url: categoryPath },
+    ...(business.locality ? [{ name: business.locality, url: localityPath }] : []),
+    { name: business.name, url: businessCanonical },
+  ];
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
       {/* Comprehensive SEO Head */}
       <SEOHead
-        title={`${business.name} – ${business.categoryName} in Vidisha | Vidisha City`}
-        description={`${business.name} located in ${business.locality || 'Vidisha'}, MP. ${business.description ? business.description.slice(0, 150) + '...' : ''} View contact numbers, verified address, reviews, and services.`}
-        canonical={`/business/${business.slug || business.id}`}
+        title={seoTitle}
+        description={seoDescription}
+        canonical={businessCanonical}
         ogType="business.business"
         ogImage={selectedPhoto || business.coverImageUrl || business.gallery?.[0] || 'https://vidishacity.in/logo.png'}
         structuredData={buildLocalBusinessSchema(business)}
-        breadcrumbs={[
-          { name: 'Home', url: '/' },
-          { name: 'Categories', url: '/categories' },
-          { name: business.categoryName, url: `/category/${business.categorySlug}` },
-          { name: business.name, url: `/business/${business.slug || business.id}` },
-        ]}
+        breadcrumbs={breadcrumbItems}
       />
 
-      {/* Navigation Breadcrumb */}
+      {/* Visible Semantic Breadcrumb Navigation */}
+      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-[#a1a1aa]">
+        {breadcrumbItems.map((item, idx) => (
+          <React.Fragment key={item.url}>
+            {idx > 0 && <span className="text-[#52525c]">/</span>}
+            {idx === breadcrumbItems.length - 1 ? (
+              <span className="font-semibold text-gold-400 truncate max-w-[200px] sm:max-w-none" aria-current="page">
+                {item.name}
+              </span>
+            ) : (
+              <Link to={item.url} className="hover:text-white transition-colors">
+                {item.name}
+              </Link>
+            )}
+          </React.Fragment>
+        ))}
+      </nav>
+
+      {/* Navigation Top Actions */}
       <div className="flex items-center justify-between mb-5">
         <Link
-          to={`/category/${business.categorySlug}`}
+          to={categoryPath}
           className="inline-flex items-center space-x-1 text-xs font-semibold text-[#a1a1aa] hover:text-gold-400 transition-colors group"
         >
           <ChevronLeft className="w-4 h-4 text-gold-500 group-hover:-translate-x-0.5 transition-transform" />
@@ -193,7 +239,10 @@ export const BusinessDetailPage: React.FC = () => {
                   src={heroOptimized}
                   srcSet={heroSrcSet || undefined}
                   sizes="(max-width: 1024px) 100vw, 1200px"
-                  alt={business.name}
+                  width={1200}
+                  height={675}
+                  fetchPriority="high"
+                  alt={`${business.name} – ${business.categoryName} in ${business.locality || 'Vidisha'}, Madhya Pradesh`}
                   className="relative z-10 w-full h-full object-cover transition-opacity duration-300"
                   decoding="async"
                 />
@@ -439,7 +488,15 @@ export const BusinessDetailPage: React.FC = () => {
             </h3>
 
             <p className="text-xs text-[#a1a1aa] mb-4 leading-relaxed font-light">
-              {business.address}, {business.locality}, Vidisha, Madhya Pradesh.
+              {business.address},{' '}
+              {business.locality ? (
+                <Link to={localityPath} className="text-gold-400 hover:underline font-medium">
+                  {business.locality}
+                </Link>
+              ) : (
+                'Vidisha'
+              )}
+              , Vidisha, Madhya Pradesh.
             </p>
 
             <a
@@ -452,6 +509,23 @@ export const BusinessDetailPage: React.FC = () => {
               <span>Get Directions</span>
               <ExternalLink className="w-3.5 h-3.5 text-dark-950/80 ml-0.5" />
             </a>
+
+            <div className="mt-4 pt-3 border-t border-[#24242c] flex flex-wrap gap-2 text-[11px]">
+              <Link
+                to={categoryPath}
+                className="px-3 py-1 rounded-full bg-[#1b1b22] border border-[#2a2a34] text-[#d4d4d8] hover:border-gold-500/40 hover:text-gold-400 transition-colors"
+              >
+                More {business.categoryName}
+              </Link>
+              {business.locality && (
+                <Link
+                  to={localityPath}
+                  className="px-3 py-1 rounded-full bg-[#1b1b22] border border-[#2a2a34] text-[#d4d4d8] hover:border-gold-500/40 hover:text-gold-400 transition-colors"
+                >
+                  More in {business.locality}
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Website */}

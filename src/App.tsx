@@ -16,6 +16,8 @@ import { ContactPage } from './pages/ContactPage';
 import { AdvertisePage } from './pages/AdvertisePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SEOCategoryPage } from './pages/SEOCategoryPage';
+import { LocalitiesPage } from './pages/LocalitiesPage';
+import { LocalityDetailPage } from './pages/LocalityDetailPage';
 import { ScrollToTop } from './components/common/ScrollToTop';
 
 // Admin Pages
@@ -24,6 +26,8 @@ import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminBusinessesPage } from './pages/admin/AdminBusinessesPage';
+import { AdminLocalitiesPage } from './pages/admin/AdminLocalitiesPage';
+import { AdminSEOPage } from './pages/admin/AdminSEOPage';
 import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
 import { AdminTop10SlotsPage } from './pages/admin/AdminTop10SlotsPage';
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
@@ -43,12 +47,23 @@ export const App: React.FC = () => {
           <Route index element={<HomePage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="category/:slug" element={<CategoryDetailPage />} />
+          <Route path="localities" element={<LocalitiesPage />} />
+          <Route path="locality/:slug" element={<LocalityDetailPage />} />
           {/* SEO High-Intent Targeted Category Landing Routes */}
+          <Route path="shops-in-vidisha" element={<SEOCategoryPage categoryKey="shops" />} />
+          <Route path="mobile-shops-in-vidisha" element={<SEOCategoryPage categoryKey="mobiles" />} />
+          <Route path="grocery-shops-in-vidisha" element={<SEOCategoryPage categoryKey="grocery" />} />
+          <Route path="medical-stores-in-vidisha" element={<SEOCategoryPage categoryKey="medicalStores" />} />
+          <Route path="clothing-shops-in-vidisha" element={<SEOCategoryPage categoryKey="clothing" />} />
+          <Route path="electronics-shops-in-vidisha" element={<SEOCategoryPage categoryKey="electronics" />} />
+          <Route path="furniture-shops-in-vidisha" element={<SEOCategoryPage categoryKey="furniture" />} />
           <Route path="restaurants-in-vidisha" element={<SEOCategoryPage categoryKey="restaurants" />} />
           <Route path="hotels-in-vidisha" element={<SEOCategoryPage categoryKey="hotels" />} />
           <Route path="doctors-in-vidisha" element={<SEOCategoryPage categoryKey="doctors" />} />
+          <Route path="hospitals-in-vidisha" element={<SEOCategoryPage categoryKey="hospitals" />} />
           <Route path="coaching-in-vidisha" element={<SEOCategoryPage categoryKey="coaching" />} />
           <Route path="gyms-in-vidisha" element={<SEOCategoryPage categoryKey="gyms" />} />
+          <Route path="repair-services-in-vidisha" element={<SEOCategoryPage categoryKey="repairServices" />} />
           <Route path="business/:slug" element={<BusinessDetailPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="offers" element={<OffersPage />} />
@@ -70,6 +85,8 @@ export const App: React.FC = () => {
           <Route path="dashboard" element={<AdminDashboardPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="businesses" element={<AdminBusinessesPage />} />
+          <Route path="localities" element={<AdminLocalitiesPage />} />
+          <Route path="seo" element={<AdminSEOPage />} />
           <Route path="applications" element={<AdminApplicationsPage />} />
           <Route path="slots" element={<AdminTop10SlotsPage />} />
           <Route path="payments" element={<AdminPaymentsPage />} />

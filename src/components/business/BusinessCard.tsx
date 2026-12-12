@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Phone,
   MessageSquare,
@@ -11,6 +11,7 @@ import {
 import { Business } from '../../types';
 import { BusinessService } from '../../services/businessService';
 import { getOptimizedImageUrl, getResponsiveSrcSet } from '../../utils/imageOptimizer';
+import { getBusinessCanonicalPath } from '../../utils/seoHelpers';
 
 interface BusinessCardProps {
   business: Business;
@@ -18,68 +19,53 @@ interface BusinessCardProps {
 }
 
 export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBadge }) => {
-  const navigate = useNavigate();
+  const businessPath = getBusinessCanonicalPath(business);
 
-  const handleCardClick = () => {
-    navigate(`/business/${business.slug}`);
-  };
-
-  const handleActionClick = (e: React.MouseEvent, type: 'phone' | 'whatsapp') => {
-    e.stopPropagation();
+  const handleActionClick = () => {
     BusinessService.recordInteraction(business.id, 'click').catch(console.warn);
   };
 
   const cleanPhone = business.phone ? business.phone.replace(/[^0-9+]/g, '') : '';
   const cleanWhatsApp = business.whatsapp ? business.whatsapp.replace(/[^0-9]/g, '') : cleanPhone.replace(/[^0-9]/g, '');
 
-  return (
-    <div
-      onClick={handleCardClick}
-      className="bg-[#141417] rounded-3xl border border-[#2a2a30] shadow-[0_8px_30px_rgba(0,0,0,0.6)] hover:border-gold-500/50 hover:shadow-[0_12px_40px_rgba(212,168,49,0.15)] transition-all duration-300 overflow-hidden flex flex-col group relative cursor-pointer active:scale-[0.99]"
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleCardClick();
-        }
-      }}
-    >
-      {/* Top Media / Header with warm ambient glow & badges matching reference screenshot */}
-      <div className="relative h-48 sm:h-52 w-full bg-[#1e1e24] overflow-hidden">
-        {(() => {
-          const rawImage = business.coverImageUrl || business.gallery?.[0] || 'https://images.unsplash.com/photo-1548013146-72479768bada?w=800&auto=format&fit=crop&q=80';
-          const optimizedCover = getOptimizedImageUrl(rawImage, {
-            width: 800,
-            height: 520,
-            crop: 'fill',
-            quality: 'best',
-            format: 'auto'
-          });
-          const coverSrcSet = getResponsiveSrcSet(rawImage, [400, 600, 800, 1000], {
-            height: 520,
-            crop: 'fill',
-            quality: 'best',
-            format: 'auto'
-          });
+  const rawImage = business.coverImageUrl || business.gallery?.[0] || 'https://images.unsplash.com/photo-1548013146-72479768bada?w=800&auto=format&fit=crop&q=80';
+  const optimizedCover = getOptimizedImageUrl(rawImage, {
+    width: 800,
+    height: 520,
+    crop: 'fill',
+    quality: 'best',
+    format: 'auto'
+  });
+  const coverSrcSet = getResponsiveSrcSet(rawImage, [400, 600, 800, 1000], {
+    height: 520,
+    crop: 'fill',
+    quality: 'best',
+    format: 'auto'
+  });
 
-          return (
-            <img
-              src={optimizedCover}
-              srcSet={coverSrcSet || undefined}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              alt={business.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-              loading="lazy"
-              decoding="async"
-            />
-          );
-        })()}
+  const hasGenuineRating = Boolean(business.rating && business.reviewCount && business.reviewCount > 0);
+  const altText = `${business.name} – ${business.categoryName} in ${business.locality || 'Vidisha'}, Madhya Pradesh`;
+
+  return (
+    <article className="bg-[#141417] rounded-3xl border border-[#2a2a30] shadow-[0_8px_30px_rgba(0,0,0,0.6)] hover:border-gold-500/50 hover:shadow-[0_12px_40px_rgba(212,168,49,0.15)] transition-all duration-300 overflow-hidden flex flex-col group relative">
+      {/* Top Media / Header */}
+      <Link to={businessPath} className="relative h-48 sm:h-52 w-full bg-[#1e1e24] overflow-hidden block">
+        <img
+          src={optimizedCover}
+          srcSet={coverSrcSet || undefined}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          width={800}
+          height={520}
+          alt={altText}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+          loading="lazy"
+          decoding="async"
+        />
 
         {/* Ambient dark gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#141417] via-transparent to-black/40" />
 
-        {/* Badges Overlay matching PRIORITY LISTING in screenshot */}
+        {/* Badges Overlay */}
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 items-center z-10">
           {(business.packageId === 'priority' || priorityBadge) && (
             <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 uppercase tracking-wider shadow-lg">
@@ -89,7 +75,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
           )}
         </div>
 
-        {/* Bottom image overlay metadata (Locality, Stars, and View Details) matching screenshot */}
+        {/* Bottom image overlay metadata (Locality, Genuine Rating if present, and View Details) */}
         <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white z-10">
           <div className="flex items-center space-x-2">
             <span className="inline-flex items-center space-x-1 text-white font-medium">
@@ -97,15 +83,14 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
               <span>{business.locality || 'Vidisha'}</span>
             </span>
 
-            {/* Star ratings */}
-            <div className="flex items-center space-x-1">
-              <div className="flex text-gold-400">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3 h-3 fill-gold-400 text-gold-400" />
-                ))}
+            {hasGenuineRating && (
+              <div className="flex items-center space-x-1">
+                <Star className="w-3 h-3 fill-gold-400 text-gold-400" />
+                <span className="text-[11px] font-semibold text-white">
+                  {Number(business.rating).toFixed(1)} ({business.reviewCount})
+                </span>
               </div>
-              <span className="text-[11px] font-semibold text-white">4.8</span>
-            </div>
+            )}
           </div>
 
           <span className="inline-flex items-center space-x-1 text-xs font-semibold text-gold-400 group-hover:text-gold-300 group-hover:translate-x-0.5 transition-transform">
@@ -113,7 +98,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
             <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </div>
-      </div>
+      </Link>
 
       {/* Card Body */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col">
@@ -130,7 +115,9 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
 
         {/* Business Title */}
         <h3 className="font-serif text-lg font-bold text-white group-hover:text-gold-400 transition-colors line-clamp-1 mb-1.5">
-          {business.name}
+          <Link to={businessPath} className="hover:underline">
+            {business.name}
+          </Link>
         </h3>
 
         {/* Description snippet */}
@@ -139,11 +126,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
         </p>
 
         {/* Action Buttons */}
-        <div className="grid grid-cols-2 gap-2 mt-auto pt-3 border-t border-[#222228]" onClick={(e) => e.stopPropagation()}>
+        <div className="grid grid-cols-2 gap-2 mt-auto pt-3 border-t border-[#222228]">
           {business.phone ? (
             <a
               href={`tel:${cleanPhone}`}
-              onClick={(e) => handleActionClick(e, 'phone')}
+              onClick={handleActionClick}
               className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-full border border-gold-500/40 text-gold-300 hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold transition-all duration-200"
             >
               <Phone className="w-3.5 h-3.5" />
@@ -160,23 +147,22 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
               href={`https://wa.me/${cleanWhatsApp}?text=${encodeURIComponent(`Hello ${business.name}, I discovered your establishment on Vidisha City Directory.`)}`}
               target="_blank"
               rel="noreferrer"
-              onClick={(e) => handleActionClick(e, 'whatsapp')}
+              onClick={handleActionClick}
               className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-dark-950 text-xs font-bold transition-all duration-200 shadow-md"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>WhatsApp</span>
             </a>
           ) : (
-            <button
-              type="button"
-              onClick={handleCardClick}
+            <Link
+              to={businessPath}
               className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-full bg-[#222228] hover:bg-[#2c2c34] text-white text-xs font-semibold transition-colors"
             >
               <span>View Details</span>
-            </button>
+            </Link>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 };

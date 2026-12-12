@@ -90,6 +90,18 @@ export const Header: React.FC = () => {
             </Link>
 
             <Link
+              to="/localities"
+              className={`px-3.5 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all duration-200 flex items-center space-x-1.5 ${
+                isActive('/localities') || location.pathname.startsWith('/locality/')
+                  ? 'text-gold-400 bg-[#1c1c20] border border-gold-500/30'
+                  : 'text-[#a1a1aa] hover:text-white hover:bg-[#18181c]'
+              }`}
+            >
+              <MapPin className="w-3.5 h-3.5 text-gold-500" />
+              <span>Localities</span>
+            </Link>
+
+            <Link
               to="/offers"
               className={`px-3.5 py-2 rounded-xl text-xs lg:text-sm font-medium transition-all duration-200 flex items-center space-x-1.5 ${
                 isActive('/offers')
@@ -166,6 +178,16 @@ export const Header: React.FC = () => {
           >
             <Grid className="w-4 h-4 text-gold-500" />
             <span>All Categories</span>
+          </Link>
+          <Link
+            to="/localities"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center space-x-2.5 px-4 py-3 rounded-xl text-sm font-medium ${
+              isActive('/localities') ? 'bg-[#1c1c22] text-gold-400 border border-gold-500/30' : 'text-[#d4d4d8] hover:bg-[#18181c]'
+            }`}
+          >
+            <MapPin className="w-4 h-4 text-gold-500" />
+            <span>Vidisha Localities</span>
           </Link>
           <Link
             to="/offers"

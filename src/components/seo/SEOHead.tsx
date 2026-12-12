@@ -91,14 +91,18 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       );
     }
 
-    // 4. Canonical URL
-    const canonicalUrl = canonical
+    // 4. Canonical URL (normalized without trailing slash except root)
+    const rawCanonical = canonical
       ? canonical.startsWith('http')
         ? canonical
         : `${SITE_URL}${canonical.startsWith('/') ? '' : '/'}${canonical}`
       : typeof window !== 'undefined'
       ? `${SITE_URL}${window.location.pathname}`
       : SITE_URL;
+    const canonicalUrl =
+      rawCanonical.length > SITE_URL.length + 1 && rawCanonical.endsWith('/')
+        ? rawCanonical.slice(0, -1)
+        : rawCanonical;
     setCanonical(canonicalUrl);
 
     // 5. Open Graph Meta Tags
@@ -120,6 +124,11 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     const gscVerification = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION;
     if (gscVerification && gscVerification !== '%VITE_GOOGLE_SITE_VERIFICATION%') {
       setMetaTag('meta[name="google-site-verification"]', 'name', 'google-site-verification', gscVerification);
+    } else {
+      const existingGsc = document.querySelector('meta[name="google-site-verification"]');
+      if (existingGsc && existingGsc.getAttribute('content') === '%VITE_GOOGLE_SITE_VERIFICATION%') {
+        existingGsc.remove();
+      }
     }
 
     // 8. Structured Data JSON-LD

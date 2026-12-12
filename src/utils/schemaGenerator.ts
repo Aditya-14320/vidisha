@@ -12,12 +12,15 @@ export const SITE_URL = 'https://vidishacity.in';
  */
 export function getSchemaTypeForCategory(categoryId?: string, categorySlug?: string): string {
   const cat = (categoryId || categorySlug || '').toLowerCase();
-  
+
   if (cat.includes('restaurant') || cat.includes('cafe') || cat.includes('food') || cat.includes('bakery')) {
     return 'Restaurant';
   }
   if (cat.includes('hotel') || cat.includes('resort') || cat.includes('lodge')) {
     return 'LodgingBusiness';
+  }
+  if (cat.includes('medical-store') || cat.includes('pharmacy') || cat.includes('chemist')) {
+    return 'Pharmacy';
   }
   if (cat.includes('doctor') || cat.includes('hospital') || cat.includes('clinic') || cat.includes('dentist')) {
     return 'MedicalBusiness';
@@ -31,7 +34,22 @@ export function getSchemaTypeForCategory(categoryId?: string, categorySlug?: str
   if (cat.includes('school') || cat.includes('coaching') || cat.includes('education')) {
     return 'EducationalOrganization';
   }
-  if (cat.includes('clothing') || cat.includes('fashion') || cat.includes('jewelry') || cat.includes('jewel') || cat.includes('store') || cat.includes('shop') || cat.includes('electronics')) {
+  if (cat.includes('grocery') || cat.includes('supermarket')) {
+    return 'GroceryStore';
+  }
+  if (cat.includes('furniture')) {
+    return 'FurnitureStore';
+  }
+  if (cat.includes('clothing') || cat.includes('fashion')) {
+    return 'ClothingStore';
+  }
+  if (cat.includes('mobile')) {
+    return 'MobilePhoneStore';
+  }
+  if (cat.includes('electronics')) {
+    return 'ElectronicsStore';
+  }
+  if (cat.includes('jewelry') || cat.includes('jewel') || cat.includes('store') || cat.includes('shop')) {
     return 'Store';
   }
   if (cat.includes('repair') || cat.includes('service') || cat.includes('cleaning') || cat.includes('plumb')) {
@@ -109,6 +127,50 @@ export function buildLocalBusinessSchema(business: Business): Record<string, any
 
   if (business.websiteUrl) {
     schema.sameAs = [business.websiteUrl];
+  }
+
+  if (business.mapUrl) {
+    schema.hasMap = business.mapUrl;
+  }
+
+  // Genuine products/services catalog (never fabricated)
+  const offerItems: Array<Record<string, any>> = [];
+  if (business.catalog && business.catalog.length > 0) {
+    business.catalog.forEach((item) => {
+      if (!item?.name) return;
+      const offer: Record<string, any> = {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Product',
+          name: item.name,
+          ...(item.description ? { description: item.description } : {}),
+        },
+      };
+      if (item.price !== undefined && item.price !== null) {
+        offer.price = item.price;
+        offer.priceCurrency = 'INR';
+      }
+      offerItems.push(offer);
+    });
+  } else if (business.services && business.services.length > 0) {
+    business.services.forEach((serviceName) => {
+      if (!serviceName) return;
+      offerItems.push({
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: serviceName,
+        },
+      });
+    });
+  }
+
+  if (offerItems.length > 0) {
+    schema.hasOfferCatalog = {
+      '@type': 'OfferCatalog',
+      name: `${business.name} Products & Services`,
+      itemListElement: offerItems,
+    };
   }
 
   return schema;
@@ -210,6 +272,52 @@ export function buildWebSiteSchema(): Record<string, any> {
             name: 'Madhya Pradesh',
           },
         },
+      },
+    ],
+  };
+}
+
+/**
+ * Builds Schema.org CollectionPage + ItemList JSON-LD for locality directory pages
+ */
+export function buildLocalityPageSchema(
+  localityName: string,
+  pagePath: string,
+  description: string,
+  businesses: Array<{ name: string; url: string }>
+): Record<string, any> {
+  const fullUrl = `${SITE_URL}${pagePath}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${fullUrl}#webpage`,
+        url: fullUrl,
+        name: `Businesses in ${localityName}, Vidisha`,
+        description,
+        about: {
+          '@type': 'Place',
+          name: `${localityName}, Vidisha`,
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: localityName,
+            addressRegion: 'Madhya Pradesh',
+            postalCode: '464001',
+            addressCountry: 'IN',
+          },
+        },
+        inLanguage: 'en-IN',
+      },
+      {
+        '@type': 'ItemList',
+        name: `Verified Businesses in ${localityName}, Vidisha`,
+        itemListElement: businesses.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.name,
+          url: item.url.startsWith('http') ? item.url : `${SITE_URL}${item.url}`,
+        })),
       },
     ],
   };

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  Award, ChevronLeft, Filter, Info, AlertCircle
+  Award, ChevronLeft, ChevronRight, Filter, Info, AlertCircle, MapPin
 } from 'lucide-react';
 import { Category, Business } from '../types';
 import { StorageService } from '../services/storageService';
@@ -13,10 +13,17 @@ import { BannerDisplay } from '../components/business/BannerDisplay';
 import { BusinessCardSkeleton } from '../components/common/SkeletonCard';
 import { SEOHead } from '../components/seo/SEOHead';
 import { buildItemListSchema } from '../utils/schemaGenerator';
+import {
+  getCategoryCanonicalPath,
+  getLocalityCanonicalPath,
+  localityMatches
+} from '../utils/seoHelpers';
+import { CORE_LOCALITIES } from '../data/localityData';
 
 export const CategoryDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [category, setCategory] = useState<Category | null>(null);
+  const [relatedCategories, setRelatedCategories] = useState<Category[]>([]);
   const [top10Businesses, setTop10Businesses] = useState<Business[]>([]);
   const [otherBusinesses, setOtherBusinesses] = useState<Business[]>([]);
   const [selectedLocality, setSelectedLocality] = useState<string>('all');
@@ -27,9 +34,13 @@ export const CategoryDetailPage: React.FC = () => {
       if (!slug) return;
       try {
         setLoading(true);
-        const cat = await CategoryService.getCategoryBySlug(slug);
+        const [cat, allCats] = await Promise.all([
+          CategoryService.getCategoryBySlug(slug),
+          CategoryService.getPublicCategories(),
+        ]);
         if (!cat) { setCategory(null); return; }
         setCategory(cat);
+        setRelatedCategories(allCats.filter(c => c.id !== cat.id && (c.businessCount || 0) > 0).slice(0, 6));
 
         const top10 = await BusinessService.getTop10ForCategory(cat.id);
         setTop10Businesses(top10);
@@ -70,8 +81,13 @@ export const CategoryDetailPage: React.FC = () => {
   if (!category) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
+        <SEOHead
+          title="Category Not Found | Vidisha City"
+          description="The requested business category in Vidisha City does not exist or is inactive."
+          noIndex={true}
+        />
         <AlertCircle className="w-14 h-14 text-gold-400 mx-auto mb-4" />
-        <h2 className="font-serif text-2xl font-bold text-white mb-2">Category Not Found</h2>
+        <h1 className="font-serif text-2xl font-bold text-white mb-2">Category Not Found</h1>
         <p className="text-sm text-[#a1a1aa] mb-8 font-light">
           The requested category does not exist or has been deactivated.
         </p>
@@ -84,7 +100,7 @@ export const CategoryDetailPage: React.FC = () => {
 
   const filterByLocality = (list: Business[]) => {
     if (selectedLocality === 'all') return list;
-    return list.filter(b => b.locality.toLowerCase() === selectedLocality.toLowerCase());
+    return list.filter(b => localityMatches(b.locality, selectedLocality));
   };
 
   const displayedTop10 = filterByLocality(top10Businesses);
@@ -94,27 +110,60 @@ export const CategoryDetailPage: React.FC = () => {
   ).filter(Boolean);
 
   const allCategoryBusinesses = [...top10Businesses, ...otherBusinesses];
+  const canonicalPath = getCategoryCanonicalPath(category);
+  const seoTitle =
+    category.seoTitle?.trim() ||
+    `${category.name} in Vidisha – Verified Listings & Contacts | Vidisha City`;
+  const seoDescription =
+    category.seoDescription?.trim() ||
+    `Find verified ${category.name.toLowerCase()} in Vidisha, Madhya Pradesh. ${category.description || ''} View addresses, phone numbers, hours, and directions.`;
+  const h1Text = category.h1?.trim() || `${category.name} in Vidisha, Madhya Pradesh`;
+  const introText =
+    category.seoIntro?.trim() ||
+    category.description ||
+    `Explore verified ${category.name.toLowerCase()} operating across Vidisha, Madhya Pradesh (PIN 464001).`;
+
+  const breadcrumbItems = [
+    { name: 'Home', url: '/' },
+    { name: 'Categories', url: '/categories' },
+    { name: category.name, url: canonicalPath },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24">
       {/* Dynamic Category SEO Head */}
       <SEOHead
-        title={`${category.name} in Vidisha – Top Verified Listings & Contacts | Vidisha City`}
-        description={`Find verified ${category.name.toLowerCase()} in Vidisha, MP. ${category.description || ''} Addresses, phone numbers, ratings, and directions.`}
-        canonical={`/category/${category.slug}`}
-        breadcrumbs={[
-          { name: 'Home', url: '/' },
-          { name: 'Categories', url: '/categories' },
-          { name: category.name, url: `/category/${category.slug}` },
-        ]}
+        title={seoTitle}
+        description={seoDescription}
+        canonical={canonicalPath}
+        breadcrumbs={breadcrumbItems}
+        noIndex={allCategoryBusinesses.length === 0}
         structuredData={buildItemListSchema(
-          `${category.name} in Vidisha`,
+          h1Text,
           allCategoryBusinesses.map(b => ({
             name: b.name,
             url: `/business/${b.slug || b.id}`,
           }))
         )}
       />
+
+      {/* Visible Semantic Breadcrumb Navigation */}
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center space-x-2 text-xs text-[#a1a1aa]">
+        {breadcrumbItems.map((item, idx) => (
+          <React.Fragment key={item.url}>
+            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#52525c]" />}
+            {idx === breadcrumbItems.length - 1 ? (
+              <span className="font-semibold text-gold-400" aria-current="page">
+                {item.name}
+              </span>
+            ) : (
+              <Link to={item.url} className="hover:text-white transition-colors">
+                {item.name}
+              </Link>
+            )}
+          </React.Fragment>
+        ))}
+      </nav>
 
       {/* Back button */}
       <Link
@@ -138,10 +187,10 @@ export const CategoryDetailPage: React.FC = () => {
               </span>
             </div>
             <h1 className="font-serif text-xl sm:text-3xl font-bold text-white tracking-tight">
-              {category.name}
+              {h1Text}
             </h1>
-            <p className="text-xs sm:text-sm text-[#d4d4d8] mt-1.5 max-w-xl leading-relaxed font-light">
-              {category.description}
+            <p className="text-xs sm:text-sm text-[#d4d4d8] mt-1.5 max-w-2xl leading-relaxed font-light">
+              {introText}
             </p>
           </div>
         </div>
@@ -260,8 +309,62 @@ export const CategoryDetailPage: React.FC = () => {
         </section>
       )}
 
+      {/* Locality Information & Internal Links */}
+      <section className="mt-10 sm:mt-14 bg-[#141418] rounded-3xl p-6 sm:p-8 border border-[#26262e] space-y-5">
+        <div>
+          <h2 className="font-serif text-lg sm:text-xl font-bold text-white mb-1.5">
+            {category.name} Across Vidisha Localities
+          </h2>
+          <p className="text-xs sm:text-sm text-[#a1a1aa] font-light leading-relaxed">
+            Explore businesses in major Vidisha commercial and residential zones, including{' '}
+            {(availableLocalities.length > 0 ? availableLocalities : CORE_LOCALITIES.map(l => l.name)).join(', ')}.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(availableLocalities.length > 0
+            ? availableLocalities
+            : CORE_LOCALITIES.map((l) => l.name)
+          ).map((loc) => (
+            <Link
+              key={loc}
+              to={getLocalityCanonicalPath(loc)}
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#e4e4e7] border border-[#2e2e3a] transition-all"
+            >
+              <MapPin className="w-3.5 h-3.5 text-gold-400" />
+              <span>{loc}</span>
+            </Link>
+          ))}
+        </div>
+
+        {relatedCategories.length > 0 && (
+          <div className="pt-4 border-t border-[#24242c]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#71717a] mb-3">
+              Related Categories in Vidisha
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {relatedCategories.map((rel) => (
+                <Link
+                  key={rel.id}
+                  to={getCategoryCanonicalPath(rel)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#1a1a22] hover:border-gold-500/50 text-xs font-medium text-[#d4d4d8] hover:text-gold-400 border border-[#2e2e3a] transition-colors"
+                >
+                  {rel.name} ({rel.businessCount})
+                </Link>
+              ))}
+              <Link
+                to="/shops-in-vidisha"
+                className="px-3.5 py-1.5 rounded-xl bg-[#1a1a22] hover:border-gold-500/50 text-xs font-medium text-gold-400 border border-[#2e2e3a] transition-colors"
+              >
+                All Shops in Vidisha
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Mandatory Placement Disclosure */}
-      <div className="mt-10 p-4 sm:p-5 bg-[#141418] rounded-2xl text-[11px] sm:text-xs text-[#a1a1aa] leading-relaxed border border-[#26262e]">
+      <div className="mt-8 p-4 sm:p-5 bg-[#141418] rounded-2xl text-[11px] sm:text-xs text-[#a1a1aa] leading-relaxed border border-[#26262e]">
         <p className="font-semibold text-gold-400 mb-0.5">Commercial Placement Disclosure:</p>
         <p className="font-light">
           Premier Selection slots in "{category.name}" are paid commercial directory positions reserved for active, verified merchants in Vidisha. This placement is not an independent editorial review or subjective evaluation by Vidisha City Directory.

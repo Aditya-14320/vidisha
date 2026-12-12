@@ -80,10 +80,10 @@ export const AdminCategoriesPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Category Management
+            Category Management ({categories.length})
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Administer all 20 local business categories, slugs, order, and active states.
+            Create and manage unlimited local business categories, slugs, SEO metadata, and active states.
           </p>
         </div>
 
@@ -212,7 +212,7 @@ export const AdminCategoriesPage: React.FC = () => {
       {/* Edit / Create Modal */}
       {editingCategory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative border border-slate-200 admin-modal text-slate-900">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl relative border border-slate-200 max-h-[90vh] overflow-y-auto admin-modal text-slate-900">
             <button
               onClick={() => setEditingCategory(null)}
               className="absolute top-4 right-4 p-1 text-slate-400 hover:text-slate-700"
@@ -234,7 +234,7 @@ export const AdminCategoriesPage: React.FC = () => {
                   required
                   value={editingCategory.name}
                   onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
-                  placeholder="e.g. Restaurants and Cafes"
+                  placeholder="e.g. Medical Stores & Pharmacies"
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus-ring"
                 />
               </div>
@@ -247,9 +247,12 @@ export const AdminCategoriesPage: React.FC = () => {
                   type="text"
                   value={editingCategory.slug}
                   onChange={(e) => setEditingCategory({ ...editingCategory, slug: e.target.value })}
-                  placeholder="restaurants-and-cafes"
+                  placeholder="medical-stores-and-pharmacies"
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus-ring font-mono"
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  URL: https://vidishacity.in/category/{editingCategory.slug || 'auto-generated-slug'}
+                </p>
               </div>
 
               <div>
@@ -260,7 +263,7 @@ export const AdminCategoriesPage: React.FC = () => {
                   type="text"
                   value={editingCategory.icon}
                   onChange={(e) => setEditingCategory({ ...editingCategory, icon: e.target.value })}
-                  placeholder="UtensilsCrossed, Hotel, Shirt, etc."
+                  placeholder="UtensilsCrossed, Hotel, Shirt, Smartphone, etc."
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus-ring"
                 />
               </div>
@@ -275,6 +278,70 @@ export const AdminCategoriesPage: React.FC = () => {
                   onChange={(e) => setEditingCategory({ ...editingCategory, description: e.target.value })}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus-ring"
                 />
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 space-y-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
+                  SEO Settings (Optional Overrides)
+                </h4>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Page H1 Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={editingCategory.h1 || ''}
+                    onChange={(e) => setEditingCategory({ ...editingCategory, h1: e.target.value })}
+                    placeholder={`${editingCategory.name || 'Category'} in Vidisha, Madhya Pradesh`}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 flex justify-between">
+                    <span>SEO Title</span>
+                    <span className="font-normal text-slate-400">
+                      {(editingCategory.seoTitle || '').length}/65 chars
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    value={editingCategory.seoTitle || ''}
+                    onChange={(e) => setEditingCategory({ ...editingCategory, seoTitle: e.target.value })}
+                    placeholder={`${editingCategory.name || 'Category'} in Vidisha – Verified Contacts | Vidisha City`}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1 flex justify-between">
+                    <span>SEO Meta Description</span>
+                    <span className="font-normal text-slate-400">
+                      {(editingCategory.seoDescription || '').length}/160 chars
+                    </span>
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editingCategory.seoDescription || ''}
+                    onChange={(e) => setEditingCategory({ ...editingCategory, seoDescription: e.target.value })}
+                    placeholder={`Find verified ${editingCategory.name?.toLowerCase() || 'businesses'} in Vidisha, MP with addresses, phone numbers, and timings.`}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Category Page Introduction
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editingCategory.seoIntro || ''}
+                    onChange={(e) => setEditingCategory({ ...editingCategory, seoIntro: e.target.value })}
+                    placeholder="Helpful, genuine overview for visitors searching this category in Vidisha..."
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end space-x-2 pt-2">

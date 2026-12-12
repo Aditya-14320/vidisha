@@ -16,7 +16,9 @@ import {
   Shield,
   Menu,
   X,
-  Database
+  Database,
+  MapPin,
+  Globe
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SEOHead } from '../../components/seo/SEOHead';
@@ -41,6 +43,8 @@ export const AdminLayout: React.FC = () => {
     { name: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard },
     { name: 'Categories', path: '/admin/categories', icon: Grid },
     { name: 'Businesses', path: '/admin/businesses', icon: Building2 },
+    { name: 'Localities & Area SEO', path: '/admin/localities', icon: MapPin },
+    { name: 'SEO & Indexing', path: '/admin/seo', icon: Globe },
     { name: 'Applications', path: '/admin/applications', icon: FileCheck },
     { name: 'Top 10 Slots', path: '/admin/slots', icon: Award },
     { name: 'Payments & Revenue', path: '/admin/payments', icon: CreditCard },

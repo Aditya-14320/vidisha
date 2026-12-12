@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Business, Category } from '../../types';
 import { StorageService } from '../../services/storageService';
+import { isBusinessPublished } from '../../utils/seoHelpers';
 
 interface SearchBannerProps {
   categories: Category[];
@@ -61,7 +62,7 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
     if (val.trim().length >= 2) {
       const q = val.toLowerCase().trim();
       const matches = allBusinesses
-        .filter(b => b.approvalStatus === 'approved')
+        .filter(b => isBusinessPublished(b))
         .filter(b =>
           b.name.toLowerCase().includes(q) ||
           b.categoryName.toLowerCase().includes(q) ||
@@ -104,12 +105,15 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
       {/* Hero Section Container matching reference screenshot */}
       <div className="relative min-h-[460px] sm:min-h-[520px] rounded-3xl overflow-hidden p-6 sm:p-10 md:p-12 border border-[#2a2416] shadow-2xl flex flex-col justify-between">
         
-        {/* Background Image of Ancient Indian Carved Temple with warm sunset lighting */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 scale-105"
-          style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1548013146-72479768bada?w=1600&auto=format&fit=crop&q=85')`
-          }}
+        {/* Background Image of Ancient Indian Carved Temple with warm sunset lighting (optimized LCP img) */}
+        <img
+          src="https://images.unsplash.com/photo-1548013146-72479768bada?w=1600&auto=format&fit=crop&q=85"
+          alt="Vidisha heritage architecture backdrop"
+          width={1600}
+          height={900}
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 scale-105 pointer-events-none"
         />
 
         {/* Cinematic dark luxury gradients matching screenshot (sky fade & bottom dark fade) */}
