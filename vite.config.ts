@@ -17,7 +17,7 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'vite.svg'],
+      includeAssets: ['favicon.ico', 'favicon.png', 'apple-touch-icon.png', 'vite.svg'],
       manifest: {
         name: 'Vidisha City — Local Business Discovery',
         short_name: 'Vidisha City',

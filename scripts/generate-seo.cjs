@@ -464,9 +464,26 @@ ${urls
 function generateRobotsTxt() {
   const robots = `User-agent: *
 Allow: /
+Allow: /favicon.png
+Allow: /favicon.ico
 Disallow: /admin
 Disallow: /admin/*
 Disallow: /search
+
+User-agent: Googlebot
+Allow: /
+Allow: /favicon.png
+Allow: /favicon.ico
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /search
+
+User-agent: Googlebot-Image
+Allow: /
+Allow: /favicon.png
+Allow: /favicon.ico
+Disallow: /admin
+Disallow: /admin/*
 
 # Host
 Host: ${SITE_URL}
