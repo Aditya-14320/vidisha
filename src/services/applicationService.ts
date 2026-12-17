@@ -40,7 +40,7 @@ export const ApplicationService = {
     if (data.requestedPackage === 'free' || (data.requestedPackage as string) === 'basic_free') {
       return {
         success: false,
-        error: 'Free business registrations have been discontinued under the premium-only model. Please select Complete or Priority listing.'
+        error: 'Free business registrations have been discontinued under the premium-only model. Please select Basic Business Listing or Priority Listing.'
       };
     }
 

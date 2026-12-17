@@ -10,10 +10,27 @@ import {
   Calendar,
   Building2
 } from 'lucide-react';
-import { PaymentRecord, Business, ListingPackageId } from '../../types';
+import { PaymentRecord, Business, ListingPackageId, PACKAGE_PRICING } from '../../types';
 import { PaymentService } from '../../services/paymentService';
 import { StorageService } from '../../services/storageService';
 import { useAuth } from '../../context/AuthContext';
+
+function getPackagePriceForMonths(pkg: ListingPackageId, months: number): number {
+  if (pkg === 'complete') {
+    if (months === 3) return PACKAGE_PRICING.complete.durations[3].price;
+    if (months === 6) return PACKAGE_PRICING.complete.durations[6].price;
+    if (months === 12) return PACKAGE_PRICING.complete.durations[12].price;
+    return Math.round((PACKAGE_PRICING.complete.price / 12) * months);
+  }
+  if (pkg === 'priority') {
+    if (months === 3) return PACKAGE_PRICING.priority.durations[3].price;
+    if (months === 6) return PACKAGE_PRICING.priority.durations[6].price;
+    if (months === 12) return PACKAGE_PRICING.priority.durations[12].price;
+    return Math.round((PACKAGE_PRICING.priority.price / 12) * months);
+  }
+  if (pkg === 'offer_campaign') return 299;
+  return 0;
+}
 
 export const AdminPaymentsPage: React.FC = () => {
   const { currentUser } = useAuth();
@@ -25,7 +42,7 @@ export const AdminPaymentsPage: React.FC = () => {
 
   // Form states
   const [businessId, setBusinessId] = useState('');
-  const [amount, setAmount] = useState(4000);
+  const [amount, setAmount] = useState<number>(PACKAGE_PRICING.complete.price);
   const [packageId, setPackageId] = useState<ListingPackageId>('complete');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'bank_transfer' | 'cash' | 'cheque'>('upi');
   const [referenceNumber, setReferenceNumber] = useState('');
@@ -56,13 +73,8 @@ export const AdminPaymentsPage: React.FC = () => {
 
   const handlePackageChange = (pkg: ListingPackageId) => {
     setPackageId(pkg);
-    if (pkg === 'complete') {
-      setAmount(periodMonths === 12 ? 4000 : Math.round((4000 / 12) * periodMonths));
-    }
-    if (pkg === 'priority') {
-      setAmount(periodMonths === 12 ? 6000 : Math.round((6000 / 12) * periodMonths));
-    }
-    if (pkg === 'offer_campaign') setAmount(299);
+    const nextAmount = getPackagePriceForMonths(pkg, periodMonths);
+    if (nextAmount > 0) setAmount(nextAmount);
   };
 
   const handleRecordPayment = async (e: React.FormEvent) => {
@@ -85,7 +97,7 @@ export const AdminPaymentsPage: React.FC = () => {
       packageId,
       packageName:
         packageId === 'complete'
-          ? 'Complete Business Listing'
+          ? 'Basic Business Listing'
           : packageId === 'priority'
           ? 'Priority Listing'
           : 'Deal Campaign',
@@ -274,8 +286,8 @@ export const AdminPaymentsPage: React.FC = () => {
                     onChange={(e) => handlePackageChange(e.target.value as ListingPackageId)}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white font-semibold"
                   >
-                    <option value="complete">Complete Listing (₹4,000 / Year)</option>
-                    <option value="priority">Priority Listing (₹6,000 / Year)</option>
+                    <option value="complete">Basic Business Listing (₹1,499 / ₹2,499 / ₹4,499)</option>
+                    <option value="priority">Priority Listing (₹2,499 / ₹3,999 / ₹6,499)</option>
                     <option value="offer_campaign">Offer Campaign (₹299)</option>
                   </select>
                 </div>
@@ -287,12 +299,8 @@ export const AdminPaymentsPage: React.FC = () => {
                     onChange={(e) => {
                       const m = Number(e.target.value);
                       setPeriodMonths(m);
-                      if (packageId === 'complete') {
-                        setAmount(m === 12 ? 4000 : Math.round((4000 / 12) * m));
-                      }
-                      if (packageId === 'priority') {
-                        setAmount(m === 12 ? 6000 : Math.round((6000 / 12) * m));
-                      }
+                      const nextAmount = getPackagePriceForMonths(packageId, m);
+                      if (nextAmount > 0) setAmount(nextAmount);
                     }}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white"
                   >

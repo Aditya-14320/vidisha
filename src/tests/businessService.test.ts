@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { BusinessService } from '../services/businessService';
 import { ApplicationService } from '../services/applicationService';
 import { StorageService } from '../services/storageService';
-import { Business } from '../types';
+import { Business, PACKAGE_PHOTO_LIMITS, PACKAGE_PRICING } from '../types';
+import { SEED_PACKAGES } from '../data/seedData';
 
 describe('Business Directory Queries & Application Submissions', () => {
   beforeEach(() => {
@@ -210,5 +211,44 @@ describe('Business Directory Queries & Application Submissions', () => {
 
     const fetched = await StorageService.getBusinessByIdOrSlug('biz-test-maps');
     expect(fetched?.mapUrl).toBe(shortMapUrl);
+  });
+
+  it('defines updated subscription pricing, photo limits, and duration tiers', async () => {
+    expect(PACKAGE_PHOTO_LIMITS.complete).toBe(3);
+    expect(PACKAGE_PHOTO_LIMITS.priority).toBe(6);
+
+    expect(PACKAGE_PRICING.complete.name).toBe('Basic Business Listing');
+    expect(PACKAGE_PRICING.complete.durations[3].price).toBe(1499);
+    expect(PACKAGE_PRICING.complete.durations[6].price).toBe(2499);
+    expect(PACKAGE_PRICING.complete.durations[12].price).toBe(4499);
+
+    expect(PACKAGE_PRICING.priority.name).toBe('Priority Listing');
+    expect(PACKAGE_PRICING.priority.durations[3].price).toBe(2499);
+    expect(PACKAGE_PRICING.priority.durations[6].price).toBe(3999);
+    expect(PACKAGE_PRICING.priority.durations[12].price).toBe(6499);
+
+    const basicSeed = SEED_PACKAGES.find(p => p.id === 'complete');
+    const prioritySeed = SEED_PACKAGES.find(p => p.id === 'priority');
+    expect(basicSeed?.photoLimit).toBe(3);
+    expect(basicSeed?.annualPrice).toBe(4499);
+    expect(prioritySeed?.photoLimit).toBe(6);
+    expect(prioritySeed?.annualPrice).toBe(6499);
+
+    const appRes = await ApplicationService.submitApplication({
+      businessName: 'Vidisha Subscription Test Shop',
+      ownerName: 'Ramesh Gupta',
+      phone: '9826011223',
+      whatsapp: '9826011223',
+      categoryId: 'cat-home-repair',
+      address: 'Bada Bazar, Vidisha',
+      locality: 'Bada Bazar',
+      description: 'Testing 6-month priority application.',
+      services: ['Retail'],
+      requestedPackage: 'priority',
+      requestedDurationMonths: 6,
+      consentTerms: true,
+    });
+    expect(appRes.success).toBe(true);
+    expect(appRes.application?.requestedDurationMonths).toBe(6);
   });
 });

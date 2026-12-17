@@ -146,8 +146,16 @@ export const AdminApplicationsPage: React.FC = () => {
                     >
                       {app.status}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold capitalize">
-                      Package: {app.requestedPackage}
+                    <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">
+                      Package:{' '}
+                      {app.requestedPackage === 'complete'
+                        ? 'Basic Business Listing'
+                        : app.requestedPackage === 'priority'
+                        ? 'Priority Listing'
+                        : app.requestedPackage}
+                      {app.requestedDurationMonths
+                        ? ` (${app.requestedDurationMonths === 12 ? '1 Year' : `${app.requestedDurationMonths} Months`})`
+                        : ''}
                     </span>
                   </div>
 

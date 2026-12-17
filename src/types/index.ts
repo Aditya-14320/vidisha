@@ -5,30 +5,44 @@ export type ListingPackageId = 'basic' | 'free' | 'complete' | 'priority' | 'pre
 export const PACKAGE_PHOTO_LIMITS: Record<string, number> = {
   basic: 0,
   free: 0,
-  complete: 2,
-  priority: 3,
-  premium: 3,
+  complete: 3,
+  priority: 6,
+  premium: 6,
   offer_campaign: 0
 };
 
 export const MAX_BUSINESSES_PER_CATEGORY = 10;
 
+export type SubscriptionDurationMonths = 3 | 6 | 12;
+
 export const PACKAGE_PRICING = {
   complete: {
     id: 'complete' as ListingPackageId,
-    name: 'Complete Business Listing',
-    price: 4000,
+    name: 'Basic Business Listing',
+    shortName: 'Basic Listing',
+    price: 4499,
     period: 'Year',
-    priceText: '₹4,000 / Year',
-    photoLimit: 5,
+    priceText: '₹4,499 / Year',
+    photoLimit: 3,
+    durations: {
+      3: { months: 3 as SubscriptionDurationMonths, label: '3 Months', price: 1499, priceText: '₹1,499 / 3 months' },
+      6: { months: 6 as SubscriptionDurationMonths, label: '6 Months', price: 2499, priceText: '₹2,499 / 6 months' },
+      12: { months: 12 as SubscriptionDurationMonths, label: '1 Year', price: 4499, priceText: '₹4,499 / year' },
+    },
   },
   priority: {
     id: 'priority' as ListingPackageId,
     name: 'Priority Listing',
-    price: 6000,
+    shortName: 'Priority Listing',
+    price: 6499,
     period: 'Year',
-    priceText: '₹6,000 / Year',
-    photoLimit: 5,
+    priceText: '₹6,499 / Year',
+    photoLimit: 6,
+    durations: {
+      3: { months: 3 as SubscriptionDurationMonths, label: '3 Months', price: 2499, priceText: '₹2,499 / 3 months' },
+      6: { months: 6 as SubscriptionDurationMonths, label: '6 Months', price: 3999, priceText: '₹3,999 / 6 months' },
+      12: { months: 12 as SubscriptionDurationMonths, label: '1 Year', price: 6499, priceText: '₹6,499 / year' },
+    },
   },
 } as const;
 
@@ -148,6 +162,7 @@ export interface ListingApplication {
   priceRange?: '₹' | '₹₹' | '₹₹₹' | '₹₹₹₹';
   websiteUrl?: string;
   requestedPackage: ListingPackageId;
+  requestedDurationMonths?: SubscriptionDurationMonths;
   logoUrl?: string;
   gallery?: string[];
   consentTerms: boolean;

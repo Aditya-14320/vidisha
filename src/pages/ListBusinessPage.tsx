@@ -18,19 +18,47 @@ import {
   Plus,
   X
 } from 'lucide-react';
-import { Category, ListingPackageId, ListingApplication } from '../types';
+import {
+  Category,
+  ListingPackageId,
+  ListingApplication,
+  PACKAGE_PRICING,
+  SubscriptionDurationMonths,
+} from '../types';
 import { CategoryService } from '../services/categoryService';
 import { ApplicationService } from '../services/applicationService';
 import { StorageService, DEFAULT_VIDISHA_LOCALITIES } from '../services/storageService';
 import { ImageUploadInput } from '../components/common/ImageUploadInput';
 import { SEOHead } from '../components/seo/SEOHead';
 
+const DURATION_CHOICES: Array<{ months: SubscriptionDurationMonths; label: string; shortSuffix: string }> = [
+  { months: 3, label: '3 Months', shortSuffix: '3 months' },
+  { months: 6, label: '6 Months', shortSuffix: '6 months' },
+  { months: 12, label: '1 Year', shortSuffix: 'year' },
+];
+
+function formatPackageDisplay(pkgId: ListingPackageId, durationMonths?: SubscriptionDurationMonths): string {
+  const pkgName =
+    pkgId === 'complete'
+      ? PACKAGE_PRICING.complete.name
+      : pkgId === 'priority'
+      ? PACKAGE_PRICING.priority.name
+      : pkgId;
+
+  if (!durationMonths) return pkgName;
+  const durLabel = durationMonths === 12 ? '1 Year' : `${durationMonths} Months`;
+  return `${pkgName} (${durLabel})`;
+}
+
 export const ListBusinessPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const preselectedCategory = searchParams.get('category') || '';
   const rawPackage = searchParams.get('package');
+  const rawDuration = Number(searchParams.get('duration'));
   const preselectedPackage: ListingPackageId =
     rawPackage === 'priority' ? 'priority' : 'complete';
+  const preselectedDuration: SubscriptionDurationMonths =
+    rawDuration === 3 || rawDuration === 6 || rawDuration === 12 ? rawDuration : 12;
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [formData, setFormData] = useState({
@@ -49,12 +77,14 @@ export const ListBusinessPage: React.FC = () => {
     weeklyOff: 'None',
     websiteUrl: '',
     requestedPackage: preselectedPackage,
+    requestedDurationMonths: preselectedDuration,
     logoUrl: '',
     photo1: '',
     photo2: '',
     photo3: '',
     photo4: '',
     photo5: '',
+    photo6: '',
     consentTerms: false,
   });
 
@@ -162,7 +192,7 @@ export const ListBusinessPage: React.FC = () => {
     }
 
     if (formData.requestedPackage !== 'complete' && formData.requestedPackage !== 'priority') {
-      setError('Please select a valid paid listing package (Complete Listing or Priority Listing).');
+      setError('Please select a valid paid listing package (Basic Business Listing or Priority Listing).');
       return;
     }
 
@@ -184,7 +214,8 @@ export const ListBusinessPage: React.FC = () => {
         formData.photo2,
         formData.photo3,
         formData.photo4,
-        formData.photo5
+        formData.photo5,
+        formData.photo6
       ]
         .map((p) => p.trim())
         .filter(Boolean);
@@ -210,6 +241,7 @@ export const ListBusinessPage: React.FC = () => {
         weeklyOff: formData.weeklyOff.trim(),
         websiteUrl: formData.websiteUrl.trim() || undefined,
         requestedPackage: formData.requestedPackage,
+        requestedDurationMonths: formData.requestedDurationMonths,
         logoUrl: formData.logoUrl.trim() || undefined,
         gallery,
         consentTerms: true,
@@ -250,7 +282,9 @@ export const ListBusinessPage: React.FC = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-[#a1a1aa]">Requested Package:</span>
-              <span className="font-bold text-white capitalize">{submittedApplication.requestedPackage}</span>
+              <span className="font-bold text-white">
+                {formatPackageDisplay(submittedApplication.requestedPackage, submittedApplication.requestedDurationMonths)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#a1a1aa]">Date Submitted:</span>
@@ -294,12 +328,14 @@ export const ListBusinessPage: React.FC = () => {
                   weeklyOff: 'None',
                   websiteUrl: '',
                   requestedPackage: 'complete',
+                  requestedDurationMonths: 12,
                   logoUrl: '',
                   photo1: '',
                   photo2: '',
                   photo3: '',
                   photo4: '',
                   photo5: '',
+                  photo6: '',
                   consentTerms: false,
                 });
               }}
@@ -437,7 +473,12 @@ export const ListBusinessPage: React.FC = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[#d4d4d8]">
                         <div><strong className="text-[#a1a1aa]">Phone:</strong> {app.phone}</div>
-                        <div><strong className="text-[#a1a1aa]">Requested Package:</strong> <span className="capitalize font-semibold text-gold-400">{app.requestedPackage}</span></div>
+                        <div>
+                          <strong className="text-[#a1a1aa]">Requested Package:</strong>{' '}
+                          <span className="font-semibold text-gold-400">
+                            {formatPackageDisplay(app.requestedPackage, app.requestedDurationMonths)}
+                          </span>
+                        </div>
                         <div><strong className="text-[#a1a1aa]">Submitted Date:</strong> {new Date(app.submittedAt).toLocaleDateString()}</div>
                         <div><strong className="text-[#a1a1aa]">Address:</strong> {app.address}</div>
                         {app.mapUrl && (
@@ -835,9 +876,9 @@ export const ListBusinessPage: React.FC = () => {
 
                 {/* Photograph Fields */}
                 <div className="space-y-4 p-4 bg-[#181820] rounded-2xl border border-[#2a2a34]">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-gold-400">
-                      Business Photographs & Logo (Upload Up to 5 High-Quality Photos)
+                      Business Photographs &amp; Logo (3 Photos for Basic Listing • Up to 6 Photos for Priority Listing)
                     </span>
                     <span className="text-[10px] text-[#71717a]">Cloudinary High-Speed Storage</span>
                   </div>
@@ -874,22 +915,32 @@ export const ListBusinessPage: React.FC = () => {
                     />
 
                     <ImageUploadInput
-                      label="Photograph 4 (Team / Menu / Offerings)"
+                      label="Photograph 4 (Priority Plan)"
                       value={formData.photo4}
                       onChange={(url) => setFormData((prev) => ({ ...prev, photo4: url }))}
                       folder="vidisha-applications/gallery"
                       placeholder="Upload team or menu..."
-                      recommendedSize="Additional view"
+                      recommendedSize="Priority tier view"
                       darkTheme={true}
                     />
 
                     <ImageUploadInput
-                      label="Photograph 5 (Ambience / Exterior)"
+                      label="Photograph 5 (Priority Plan)"
                       value={formData.photo5}
                       onChange={(url) => setFormData((prev) => ({ ...prev, photo5: url }))}
                       folder="vidisha-applications/gallery"
+                      placeholder="Upload ambience photo..."
+                      recommendedSize="Priority tier view"
+                      darkTheme={true}
+                    />
+
+                    <ImageUploadInput
+                      label="Photograph 6 (Priority Plan)"
+                      value={formData.photo6}
+                      onChange={(url) => setFormData((prev) => ({ ...prev, photo6: url }))}
+                      folder="vidisha-applications/gallery"
                       placeholder="Upload additional photo..."
-                      recommendedSize="Additional view"
+                      recommendedSize="Priority tier view"
                       darkTheme={true}
                     />
 
@@ -911,11 +962,39 @@ export const ListBusinessPage: React.FC = () => {
             <div>
               <h2 className="font-serif text-base font-bold text-white mb-4 pb-2 border-b border-[#24242c] flex items-center space-x-2">
                 <Tag className="w-4 h-4 text-gold-400" />
-                <span>5. Select Listing Package</span>
+                <span>5. Select Listing Package &amp; Duration</span>
               </h2>
 
+              {/* Subscription Duration Selector */}
+              <div className="mb-5">
+                <label className="block text-xs font-bold text-[#d4d4d8] mb-2">
+                  Billing Duration (3, 6 or 12 months from activation)
+                </label>
+                <div className="inline-flex flex-wrap gap-2">
+                  {DURATION_CHOICES.map((opt) => {
+                    const isSelected = formData.requestedDurationMonths === opt.months;
+                    return (
+                      <button
+                        key={opt.months}
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, requestedDurationMonths: opt.months }))
+                        }
+                        className={`px-4 py-2 rounded-full text-xs font-bold transition-all border ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-gold-400 via-gold-500 to-gold-400 text-dark-950 border-gold-400 shadow'
+                            : 'bg-[#1c1c24] text-[#a1a1aa] border-[#2e2e38] hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                {/* Complete Business Listing */}
+                {/* Basic Business Listing */}
                 <label
                   className={`p-5 rounded-3xl border cursor-pointer transition-all flex flex-col justify-between ${
                     formData.requestedPackage === 'complete'
@@ -926,12 +1005,17 @@ export const ListBusinessPage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center space-x-2">
-                        <span className="font-bold text-white text-sm">Complete Listing</span>
+                        <span className="font-bold text-white text-sm">Basic Business Listing</span>
                       </div>
-                      <span className="text-sm font-bold text-white">₹4,000 / year</span>
+                      <span className="text-sm font-bold text-white">
+                        {PACKAGE_PRICING.complete.durations[formData.requestedDurationMonths].priceText}
+                      </span>
                     </div>
-                    <p className="text-xs text-[#a1a1aa] mb-4 font-light">
-                      Full details: phone, WhatsApp, address, maps, hours, description, 2 business photographs & dedicated page.
+                    <p className="text-xs text-[#a1a1aa] mb-2 font-light">
+                      Standard paid directory listing: phone, WhatsApp, address, maps, hours, description, 3 business photographs, Verified Merchant badge &amp; dedicated profile.
+                    </p>
+                    <p className="text-[11px] text-[#71717a] mb-4">
+                      ₹1,499 / 3 mo • ₹2,499 / 6 mo • ₹4,499 / yr
                     </p>
                   </div>
                   <input
@@ -960,10 +1044,15 @@ export const ListBusinessPage: React.FC = () => {
                           Max Visibility
                         </span>
                       </div>
-                      <span className="text-sm font-bold text-gold-400">₹6,000 / year</span>
+                      <span className="text-sm font-bold text-gold-400">
+                        {PACKAGE_PRICING.priority.durations[formData.requestedDurationMonths].priceText}
+                      </span>
                     </div>
-                    <p className="text-xs text-[#a1a1aa] mb-4 font-light">
-                      Everything in Complete + 3 business photographs, priority category visibility, premium highlighting & one month free offer promotion.
+                    <p className="text-xs text-[#a1a1aa] mb-2 font-light">
+                      Everything in Basic + 6 business photographs, priority placement, Gold Priority badge, 1 month free Offers promotion, 1 in-store offer/campaign &amp; 7-day homepage slide banner.
+                    </p>
+                    <p className="text-[11px] text-gold-400/80 mb-4">
+                      ₹2,499 / 3 mo • ₹3,999 / 6 mo • ₹6,499 / yr
                     </p>
                   </div>
                   <input

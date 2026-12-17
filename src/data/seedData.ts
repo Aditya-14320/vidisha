@@ -206,35 +206,39 @@ export const SEED_CATEGORIES: Category[] = [
 export const SEED_PACKAGES: ListingPackageConfig[] = [
   {
     id: 'complete',
-    name: 'Complete Business Listing',
-    pricePerMonth: Math.round(4000 / 12),
-    annualPrice: 4000,
-    photoLimit: 2,
-    description: 'Full business details with customer engagement tools and storefront photographs.',
+    name: 'Basic Business Listing',
+    pricePerMonth: Math.round(4499 / 12),
+    annualPrice: 4499,
+    photoLimit: 3,
+    description: 'Standard paid directory listing with full business details, contact buttons, and 3 photographs.',
     isPopular: true,
     features: [
-      'Business name & Category directory visibility',
-      'Direct Phone & WhatsApp enquiry button',
+      'Business name & category directory visibility',
+      '3 business photographs on profile',
+      'Verified Merchant badge',
+      'Direct Phone Call & WhatsApp buttons',
       'Full address, locality & Google Maps directions',
       'Opening hours and business description',
-      'Exactly 2 business photographs on business profile',
-      'Dedicated business details page'
+      'Dedicated custom URL business profile',
+      'Optional paid add-on for Offers promotion'
     ]
   },
   {
     id: 'priority',
     name: 'Priority Listing',
-    pricePerMonth: Math.round(6000 / 12),
-    annualPrice: 6000,
-    photoLimit: 3,
-    description: 'Maximum visibility with priority placement, premium highlight & offer promotion.',
+    pricePerMonth: Math.round(6499 / 12),
+    annualPrice: 6499,
+    photoLimit: 6,
+    description: 'Maximum visibility with priority placement, 6 photographs, Gold Priority badge, offer promotion & 7-day homepage slide banner.',
     features: [
-      'Everything in Complete Listing',
-      'Exactly 3 business photographs on business profile',
-      'Priority over standard paid listings',
-      'Premium visual highlighting',
-      'One month of free Offers page promotion',
-      'One eligible in-store offer campaign'
+      'Everything in Basic Business Listing',
+      '6 business photographs on profile',
+      'Priority placement above standard paid listings',
+      'Gold Priority badge',
+      '1 month free Offers page promotion',
+      '1 eligible in-store offer/campaign',
+      '7-day homepage slide banner',
+      'Priority customer support and updates'
     ]
   }
 ];

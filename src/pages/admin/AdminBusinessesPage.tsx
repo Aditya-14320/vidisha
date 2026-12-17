@@ -47,6 +47,7 @@ export const AdminBusinessesPage: React.FC = () => {
   const [photo3, setPhoto3] = useState('');
   const [photo4, setPhoto4] = useState('');
   const [photo5, setPhoto5] = useState('');
+  const [photo6, setPhoto6] = useState('');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [saving, setSaving] = useState(false);
   const [localities, setLocalities] = useState<string[]>(DEFAULT_VIDISHA_LOCALITIES);
@@ -160,6 +161,7 @@ export const AdminBusinessesPage: React.FC = () => {
     setPhoto3('');
     setPhoto4('');
     setPhoto5('');
+    setPhoto6('');
     setIsAddingLocality(false);
     setNewLocalityInput('');
   };
@@ -174,6 +176,7 @@ export const AdminBusinessesPage: React.FC = () => {
     setPhoto3(biz.gallery?.[2] || '');
     setPhoto4(biz.gallery?.[3] || '');
     setPhoto5(biz.gallery?.[4] || '');
+    setPhoto6(biz.gallery?.[5] || '');
     setIsAddingLocality(false);
     setNewLocalityInput('');
   };
@@ -241,7 +244,7 @@ export const AdminBusinessesPage: React.FC = () => {
         .split(',')
         .map(s => s.trim())
         .filter(Boolean);
-      const gallery = [photo1, photo2, photo3, photo4, photo5].map(p => p.trim()).filter(Boolean);
+      const gallery = [photo1, photo2, photo3, photo4, photo5, photo6].map(p => p.trim()).filter(Boolean);
 
       let formattedMapUrl = (editingBiz.mapUrl || '').trim();
       if (formattedMapUrl && !formattedMapUrl.startsWith('http://') && !formattedMapUrl.startsWith('https://')) {
@@ -532,7 +535,7 @@ export const AdminBusinessesPage: React.FC = () => {
 
                     <td className="px-4 py-3">
                       <span className="capitalize font-bold text-slate-700">
-                        {biz.packageId || 'basic'}
+                        {biz.packageId === 'complete' ? 'Basic' : biz.packageId || 'basic'}
                       </span>
                     </td>
 
@@ -941,7 +944,7 @@ export const AdminBusinessesPage: React.FC = () => {
 
                   <div className="sm:col-span-2 space-y-2 pt-1">
                     <label className="block font-bold text-slate-700 text-xs">
-                      Gallery Photos (Up to 5 Photos)
+                      Gallery Photos (3 Photos for Basic • Up to 6 Photos for Priority)
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                       <ImageUploadInput
@@ -973,7 +976,7 @@ export const AdminBusinessesPage: React.FC = () => {
                         value={photo4}
                         onChange={(url) => setPhoto4(url)}
                         folder="vidisha-businesses/gallery"
-                        recommendedSize="Team / Menu / Offerings"
+                        recommendedSize="Priority tier view"
                       />
 
                       <ImageUploadInput
@@ -981,7 +984,15 @@ export const AdminBusinessesPage: React.FC = () => {
                         value={photo5}
                         onChange={(url) => setPhoto5(url)}
                         folder="vidisha-businesses/gallery"
-                        recommendedSize="Facility / Additional View"
+                        recommendedSize="Priority tier view"
+                      />
+
+                      <ImageUploadInput
+                        label="Gallery Photo 6"
+                        value={photo6}
+                        onChange={(url) => setPhoto6(url)}
+                        folder="vidisha-businesses/gallery"
+                        recommendedSize="Priority tier view"
                       />
                     </div>
                   </div>
@@ -1030,8 +1041,8 @@ export const AdminBusinessesPage: React.FC = () => {
                       onChange={(e) => setEditingBiz({ ...editingBiz, packageId: e.target.value as ListingPackageId })}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white font-semibold"
                     >
-                      <option value="complete">Complete Listing (₹4,000 / Year)</option>
-                      <option value="priority">Priority Listing (₹6,000 / Year)</option>
+                      <option value="complete">Basic Business Listing (₹1,499 / ₹2,499 / ₹4,499)</option>
+                      <option value="priority">Priority Listing (₹2,499 / ₹3,999 / ₹6,499)</option>
                       {editingBiz.packageId === 'basic' && (
                         <option value="basic" disabled>Basic (Legacy Discontinued)</option>
                       )}

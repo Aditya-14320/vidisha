@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Shield, Sparkles, Award, ArrowRight, Zap, ChevronDown, ChevronUp } from 'lucide-react';
-import { Category } from '../types';
+import { Category, PACKAGE_PRICING, SubscriptionDurationMonths } from '../types';
 import { CategoryService } from '../services/categoryService';
 import { SEOHead } from '../components/seo/SEOHead';
+
+const DURATION_OPTIONS: Array<{ months: SubscriptionDurationMonths; label: string; suffix: string }> = [
+  { months: 3, label: '3 Months', suffix: '/ 3 months' },
+  { months: 6, label: '6 Months', suffix: '/ 6 months' },
+  { months: 12, label: '1 Year', suffix: '/ year' },
+];
 
 export const PricingPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [showCategorySlots, setShowCategorySlots] = useState(false);
+  const [selectedDuration, setSelectedDuration] = useState<SubscriptionDurationMonths>(12);
 
   useEffect(() => {
     CategoryService.getPublicCategories()
@@ -21,11 +28,15 @@ export const PricingPage: React.FC = () => {
   const totalSlots = categories.length * 10;
   const totalAvailable = Math.max(0, totalSlots - totalOccupied);
 
+  const activeDurationOption = DURATION_OPTIONS.find((d) => d.months === selectedDuration) || DURATION_OPTIONS[2];
+  const basicPrice = PACKAGE_PRICING.complete.durations[selectedDuration].price;
+  const priorityPrice = PACKAGE_PRICING.priority.durations[selectedDuration].price;
+
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-white py-10 pb-28">
       <SEOHead
         title="Listing Plans & Pricing in Vidisha | Vidisha City"
-        description="Affordable business listing packages and promoted priority placement in Vidisha, MP. Reach thousands of local residents and tourist shoppers."
+        description="Affordable business subscription plans (3 months, 6 months, 1 year) and priority placement in Vidisha, MP. Reach thousands of local residents and shoppers."
         canonical="/pricing"
         breadcrumbs={[
           { name: 'Home', url: '/' },
@@ -125,74 +136,107 @@ export const PricingPage: React.FC = () => {
           </div>
         </header>
 
+        {/* Billing Duration Selector */}
+        <div className="flex flex-col items-center mb-10">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#a1a1aa] mb-3">
+            Select Subscription Duration
+          </span>
+          <div
+            role="group"
+            aria-label="Subscription Duration"
+            className="inline-flex items-center p-1.5 rounded-full bg-[#141418] border border-[#2a2a34] shadow-xl"
+          >
+            {DURATION_OPTIONS.map((opt) => {
+              const isSelected = selectedDuration === opt.months;
+              return (
+                <button
+                  key={opt.months}
+                  type="button"
+                  onClick={() => setSelectedDuration(opt.months)}
+                  className={`px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                    isSelected
+                      ? 'bg-gradient-to-r from-gold-400 via-gold-500 to-gold-400 text-dark-950 shadow-md'
+                      : 'text-[#a1a1aa] hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Pricing Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-16 items-stretch">
-          {/* Plan 1: Complete Business Listing */}
+          {/* Plan 1: Basic Business Listing */}
           <section className="relative rounded-3xl border border-[#2a2a34] bg-[#141418] p-7 sm:p-9 flex flex-col shadow-2xl hover:border-gold-500/50 hover:-translate-y-1 transition-all duration-300">
             <div className="mb-4 mt-2 text-center">
               <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-[#1e1e26] text-gold-400 border border-gold-500/30 uppercase tracking-wider mb-2">
                 Standard Paid Listing
               </span>
-              <h3 className="font-serif text-2xl font-bold text-white">Complete Business Listing</h3>
-              <p className="text-xs text-[#a1a1aa] mt-1 font-light">Full profile visibility with contact buttons & photographs</p>
+              <h3 className="font-serif text-2xl font-bold text-white">Basic Business Listing</h3>
+              <p className="text-xs text-[#a1a1aa] mt-1 font-light">Standard paid directory listing with contact buttons &amp; 3 photographs</p>
             </div>
 
             <div className="mb-6 text-center">
               <div className="flex items-baseline justify-center space-x-2">
-                <span className="text-[#71717a] line-through text-base sm:text-lg">₹8,000</span>
-                <span className="text-4xl sm:text-5xl font-black text-white tracking-tight">₹4,000</span>
-                <span className="text-sm font-semibold text-[#a1a1aa]">/ Year</span>
+                <span className="text-4xl sm:text-5xl font-black text-white tracking-tight">
+                  ₹{basicPrice.toLocaleString('en-IN')}
+                </span>
+                <span className="text-sm font-semibold text-[#a1a1aa]">{activeDurationOption.suffix}</span>
               </div>
-              <p className="text-[11px] text-gold-400 font-semibold mt-1">Exclusive 50% Annual Introductory Pricing</p>
+              <p className="text-[11px] text-[#a1a1aa] mt-2">
+                Available in 3 Months (₹1,499) • 6 Months (₹2,499) • 1 Year (₹4,499)
+              </p>
             </div>
 
             {/* Photo Policy Pill */}
             <div className="p-3 bg-[#191922] rounded-2xl mb-6 text-xs text-[#d4d4d8] font-bold border border-[#2e2e38] flex items-center justify-center space-x-2">
               <Shield className="w-4 h-4 text-gold-400 shrink-0" />
-              <span>Allows exactly 2 business photographs</span>
+              <span>Allows 3 business photographs</span>
             </div>
 
             {/* Features */}
             <ul className="space-y-3 mb-8 flex-1 text-sm text-[#d4d4d8]">
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Business name & category directory visibility</span>
+                <span>Standard paid directory listing</span>
               </li>
               <li className="flex items-start font-semibold text-white">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Exactly 2 business photographs on profile</span>
+                <span>3 business photographs on profile</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Direct customer phone call button</span>
+                <span>Verified Merchant badge</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Direct WhatsApp enquiry button</span>
+                <span>Direct Phone Call &amp; WhatsApp buttons</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Full address & Vidisha locality listing</span>
+                <span>Full address, locality &amp; Google Maps directions</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Google Maps navigation & interactive directions</span>
+                <span>Opening hours and description</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Business hours & detailed description</span>
+                <span>Dedicated custom URL business profile</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Dedicated custom business profile page</span>
+                <span>Standard support &amp; zero commissions</span>
               </li>
             </ul>
 
             <Link
-              to="/list-your-business?package=complete"
+              to={`/list-your-business?package=complete&duration=${selectedDuration}`}
               className="mt-auto w-full py-3.5 px-6 rounded-full bg-[#1f1f28] hover:bg-[#2a2a36] text-white border border-[#333342] hover:border-gold-500/50 font-bold text-sm text-center shadow transition-all flex items-center justify-center space-x-2"
             >
-              <span>Choose Complete Listing</span>
+              <span>Choose Basic Listing</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </section>
@@ -209,62 +253,65 @@ export const PricingPage: React.FC = () => {
                 Top Priority Tier
               </span>
               <h3 className="font-serif text-2xl font-bold text-white">Priority Listing</h3>
-              <p className="text-xs text-[#a1a1aa] mt-1 font-light">Prime category placement, 3 photographs & offer promotion</p>
+              <p className="text-xs text-[#a1a1aa] mt-1 font-light">Priority placement, 6 photographs, offer promotion &amp; homepage slide banner</p>
             </div>
 
             <div className="mb-6 text-center">
               <div className="flex items-baseline justify-center space-x-2">
-                <span className="text-[#71717a] line-through text-base sm:text-lg">₹12,000</span>
-                <span className="text-4xl sm:text-5xl font-black text-gold-400 tracking-tight">₹6,000</span>
-                <span className="text-sm font-semibold text-[#a1a1aa]">/ Year</span>
+                <span className="text-4xl sm:text-5xl font-black text-gold-400 tracking-tight">
+                  ₹{priorityPrice.toLocaleString('en-IN')}
+                </span>
+                <span className="text-sm font-semibold text-[#a1a1aa]">{activeDurationOption.suffix}</span>
               </div>
-              <p className="text-[11px] text-gold-400 font-semibold mt-1">Exclusive 50% Annual Introductory Pricing</p>
+              <p className="text-[11px] text-gold-400/90 mt-2">
+                Available in 3 Months (₹2,499) • 6 Months (₹3,999) • 1 Year (₹6,499)
+              </p>
             </div>
 
             {/* Photo Policy Pill */}
             <div className="p-3 bg-[#1e1910] rounded-2xl mb-6 text-xs text-gold-300 font-bold border border-gold-500/30 flex items-center justify-center space-x-2">
               <Sparkles className="w-4 h-4 text-gold-400 shrink-0" />
-              <span>Allows exactly 3 business photographs</span>
+              <span>Allows 6 business photographs</span>
             </div>
 
             {/* Features */}
             <ul className="space-y-3 mb-8 flex-1 text-sm text-[#d4d4d8]">
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Everything included in Complete Listing</span>
+                <span>Everything included in Basic Business Listing</span>
               </li>
               <li className="flex items-start font-semibold text-white">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Exactly 3 business photographs on profile</span>
+                <span>6 business photographs on profile</span>
               </li>
               <li className="flex items-start font-semibold text-gold-300">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Priority placement over standard paid listings</span>
+                <span>Priority placement above standard paid listings</span>
               </li>
               <li className="flex items-start font-semibold text-gold-300">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Gold Priority visual highlighting badge</span>
+                <span>Gold Priority badge</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>One month of free Offers page promotion</span>
+                <span>1 month free Offers page promotion</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>One eligible in-store offer/campaign</span>
+                <span>1 eligible in-store offer/campaign</span>
+              </li>
+              <li className="flex items-start font-semibold text-gold-300">
+                <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
+                <span>7-day homepage slide banner</span>
               </li>
               <li className="flex items-start">
                 <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Priority customer support & updates</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="w-4 h-4 text-gold-400 mr-2.5 mt-0.5 shrink-0" />
-                <span>Dedicated custom business profile page</span>
+                <span>Priority customer support and updates</span>
               </li>
             </ul>
 
             <Link
-              to="/list-your-business?package=priority"
+              to={`/list-your-business?package=priority&duration=${selectedDuration}`}
               className="mt-auto w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-gold-400 via-gold-500 to-gold-400 hover:from-gold-300 hover:to-gold-500 text-dark-950 font-bold text-sm text-center shadow-[0_0_20px_rgba(212,168,49,0.35)] transition-all flex items-center justify-center space-x-2"
             >
               <span>Choose Priority Listing</span>
@@ -272,6 +319,45 @@ export const PricingPage: React.FC = () => {
             </Link>
           </section>
         </div>
+
+        {/* Subscription Pricing Summary Table */}
+        <section className="mb-14">
+          <div className="text-center mb-6">
+            <h3 className="font-serif text-2xl font-bold text-white">Subscription Pricing</h3>
+            <p className="text-sm text-[#a1a1aa] mt-1">Flexible 3-month, 6-month, and annual plans</p>
+          </div>
+
+          <div className="border border-[#26262e] rounded-3xl overflow-hidden shadow-2xl bg-[#141418] max-w-4xl mx-auto">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#181820] border-b border-[#26262e] text-xs uppercase tracking-wider text-[#a1a1aa]">
+                    <th className="py-4 px-6 font-bold">Subscription</th>
+                    <th className="py-4 px-6 font-bold text-center text-white">Basic Listing</th>
+                    <th className="py-4 px-6 font-bold text-center text-gold-400">Priority Listing</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#24242c] text-sm text-[#d4d4d8]">
+                  <tr>
+                    <td className="py-4 px-6 font-semibold text-white">3 Months</td>
+                    <td className="py-4 px-6 text-center font-bold text-white">₹1,499</td>
+                    <td className="py-4 px-6 text-center font-bold text-gold-400">₹2,499</td>
+                  </tr>
+                  <tr className="bg-[#181820]/40">
+                    <td className="py-4 px-6 font-semibold text-white">6 Months</td>
+                    <td className="py-4 px-6 text-center font-bold text-white">₹2,499</td>
+                    <td className="py-4 px-6 text-center font-bold text-gold-400">₹3,999</td>
+                  </tr>
+                  <tr>
+                    <td className="py-4 px-6 font-semibold text-white">1 Year</td>
+                    <td className="py-4 px-6 text-center font-bold text-white">₹4,499</td>
+                    <td className="py-4 px-6 text-center font-bold text-gold-400">₹6,499</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 
         {/* Feature Comparison Table */}
         <section className="mb-16">
@@ -287,7 +373,7 @@ export const PricingPage: React.FC = () => {
                   <tr className="bg-[#181820] border-b border-[#26262e] text-xs uppercase tracking-wider text-[#a1a1aa]">
                     <th className="py-4 px-6 font-bold">Feature</th>
                     <th className="py-4 px-6 font-bold text-center text-white">
-                      Complete Business Listing
+                      Basic Business Listing
                     </th>
                     <th className="py-4 px-6 font-bold text-center text-gold-400">
                       Priority Listing
@@ -296,71 +382,76 @@ export const PricingPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-[#24242c] text-sm text-[#d4d4d8]">
                   <tr>
-                    <td className="py-4 px-6 font-semibold text-white">Annual Subscription</td>
-                    <td className="py-4 px-6 text-center font-bold text-white">₹4,000 / Year</td>
-                    <td className="py-4 px-6 text-center font-bold text-gold-400">₹6,000 / Year</td>
+                    <td className="py-4 px-6 font-semibold text-white">Pricing</td>
+                    <td className="py-4 px-6 text-center font-bold text-white leading-relaxed">
+                      <div>₹1,499 / 3 months</div>
+                      <div>₹2,499 / 6 months</div>
+                      <div>₹4,499 / year</div>
+                    </td>
+                    <td className="py-4 px-6 text-center font-bold text-gold-400 leading-relaxed">
+                      <div>₹2,499 / 3 months</div>
+                      <div>₹3,999 / 6 months</div>
+                      <div>₹6,499 / year</div>
+                    </td>
                   </tr>
                   <tr className="bg-[#181820]/40">
+                    <td className="py-4 px-6 font-semibold text-white">Billing Term</td>
+                    <td className="py-4 px-6 text-center">3, 6 or 12 months from activation</td>
+                    <td className="py-4 px-6 text-center">3, 6 or 12 months from activation</td>
+                  </tr>
+                  <tr>
                     <td className="py-4 px-6 font-semibold text-white">
-                      Business Photographs Allowed
+                      Business Photographs
                       <span className="block text-xs font-normal text-[#a1a1aa]">Storefront, showroom, or products</span>
                     </td>
                     <td className="py-4 px-6 text-center font-bold text-white">
-                      Exactly 2 Photographs
+                      3 photographs
                     </td>
                     <td className="py-4 px-6 text-center font-bold text-gold-400">
-                      Exactly 3 Photographs
+                      6 photographs
                     </td>
                   </tr>
-                  <tr>
-                    <td className="py-4 px-6">Business Name & Category Listing</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Included</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Included</td>
+                  <tr className="bg-[#181820]/40">
+                    <td className="py-4 px-6 font-semibold text-white">Directory Visibility</td>
+                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Standard paid directory listing</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Priority placement above standard paid listings</td>
                   </tr>
                   <tr>
-                    <td className="py-4 px-6">Calling Phone Number Button</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Direct Call Button</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Direct Call Button</td>
+                    <td className="py-4 px-6 font-semibold text-white">Visual Highlighting</td>
+                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Verified Merchant badge</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Gold Priority badge</td>
+                  </tr>
+                  <tr className="bg-[#181820]/40">
+                    <td className="py-4 px-6 font-semibold text-white">Contact Actions</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Direct Phone Call &amp; WhatsApp buttons</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Direct Phone Call &amp; WhatsApp buttons</td>
                   </tr>
                   <tr>
-                    <td className="py-4 px-6">WhatsApp Customer Enquiry</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Direct Chat Button</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Direct Chat Button</td>
+                    <td className="py-4 px-6 font-semibold text-white">Location &amp; Hours</td>
+                    <td className="py-4 px-6 text-center">Full address, locality, Google Maps directions, opening hours and description</td>
+                    <td className="py-4 px-6 text-center">Same as Basic</td>
+                  </tr>
+                  <tr className="bg-[#181820]/40">
+                    <td className="py-4 px-6 font-semibold text-white">Profile Page</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Dedicated custom URL business profile</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Dedicated custom URL business profile</td>
                   </tr>
                   <tr>
-                    <td className="py-4 px-6">Physical Address & Locality</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Full Address</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Full Address</td>
+                    <td className="py-4 px-6 font-semibold text-white">Offers Promotion</td>
+                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Optional paid add-on</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">
+                      1 month free Offers page promotion + 1 eligible in-store offer/campaign + 7-day homepage slide banner
+                    </td>
+                  </tr>
+                  <tr className="bg-[#181820]/40">
+                    <td className="py-4 px-6 font-semibold text-white">Support</td>
+                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Standard support</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Priority customer support and updates</td>
                   </tr>
                   <tr>
-                    <td className="py-4 px-6">Google Maps Navigation Link</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Interactive Directions</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Interactive Directions</td>
-                  </tr>
-                  <tr>
-                    <td className="py-4 px-6">Opening Hours & Description</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Included</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Included</td>
-                  </tr>
-                  <tr>
-                    <td className="py-4 px-6">Dedicated Business Details Page</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Custom URL Page</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Custom URL Page</td>
-                  </tr>
-                  <tr>
-                    <td className="py-4 px-6">Directory Placement & Rank</td>
-                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Standard Paid Position</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Priority Top Placement</td>
-                  </tr>
-                  <tr>
-                    <td className="py-4 px-6">Visual Highlighting Badge</td>
-                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Verified Merchant</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Gold Priority Badge</td>
-                  </tr>
-                  <tr>
-                    <td className="py-4 px-6">Offers Page Promotion</td>
-                    <td className="py-4 px-6 text-center text-[#a1a1aa] font-medium">Optional Add-on</td>
-                    <td className="py-4 px-6 text-center text-gold-400 font-bold">1 Month Free Included</td>
+                    <td className="py-4 px-6 font-semibold text-white">Commission on Sales</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Zero commissions</td>
+                    <td className="py-4 px-6 text-center text-gold-400 font-bold">Zero commissions</td>
                   </tr>
                 </tbody>
               </table>
@@ -399,10 +490,10 @@ export const PricingPage: React.FC = () => {
           <h3 className="font-serif text-xl font-bold text-white mb-4">How it works</h3>
           <ol className="list-decimal list-inside space-y-3 text-[#d4d4d8] text-sm font-light">
             <li>
-              Choose your listing plan (<span className="font-semibold text-white">Complete: ₹4,000 / Year</span> or <span className="font-semibold text-gold-400">Priority: ₹6,000 / Year</span>).
+              Choose your listing plan and billing term (<span className="font-semibold text-white">Basic: ₹1,499 / 3 mo, ₹2,499 / 6 mo, ₹4,499 / yr</span> or <span className="font-semibold text-gold-400">Priority: ₹2,499 / 3 mo, ₹3,999 / 6 mo, ₹6,499 / yr</span>).
             </li>
             <li>
-              Submit your business details and verified photographs (up to 2 for Complete, up to 3 for Priority).
+              Submit your business details and verified photographs (up to 3 for Basic, up to 6 for Priority).
             </li>
             <li>
               Our local administration verifies establishment legitimacy and activates your listing upon payment verification.
@@ -421,13 +512,13 @@ export const PricingPage: React.FC = () => {
               <strong>Strict 10-Slot Limit:</strong> Every category has a maximum of 10 businesses. Only paid businesses can have active listings. When 10 slots are occupied in a category, further registrations are closed.
             </li>
             <li>
-              <strong>Photograph Limits:</strong> Complete Business Listing permits exactly 2 business photographs; Priority Listing permits exactly 3 business photographs on the profile.
+              <strong>Photograph Limits:</strong> Basic Business Listing permits 3 business photographs; Priority Listing permits 6 business photographs on the profile.
             </li>
             <li>
-              <strong>Term & Renewals:</strong> Paid plans run for 12 full months (₹4,000/year for Complete Listing, ₹6,000/year for Priority Listing) from activation date.
+              <strong>Term &amp; Renewals:</strong> Paid plans run for 3, 6, or 12 months from the activation date (Basic: ₹1,499 / 3 mo, ₹2,499 / 6 mo, ₹4,499 / yr; Priority: ₹2,499 / 3 mo, ₹3,999 / 6 mo, ₹6,499 / yr).
             </li>
             <li>
-              <strong>Priority Visibility:</strong> Priority listing provides prime category placement over standard paid listings.
+              <strong>Priority Visibility &amp; Banner:</strong> Priority listing provides prime category placement above standard paid listings, a Gold Priority badge, 1 month free Offers page promotion, 1 eligible in-store offer/campaign, and a 7-day homepage slide banner.
             </li>
             <li>
               <strong>Zero Commissions:</strong> Vidisha City does not process in-store purchases or charge any commissions on customer orders.
