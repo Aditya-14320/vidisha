@@ -3,8 +3,8 @@ import { SEED_BUSINESSES, SEED_CATEGORIES, SEED_OFFERS } from '../data/seedData'
 import { deduplicateBusinesses, deduplicateOffers } from '../services/storageService';
 
 describe('Data Integrity & Deduplication Audit', () => {
-  it('should have exactly 20 distinct categories with unique IDs, names, and slugs', () => {
-    expect(SEED_CATEGORIES.length).toBe(20);
+  it('should have distinct categories with unique IDs, names, and slugs', () => {
+    expect(SEED_CATEGORIES.length).toBe(21);
     const catIds = new Set(SEED_CATEGORIES.map(c => c.id));
     const catNames = new Set(SEED_CATEGORIES.map(c => c.name.toLowerCase()));
     const catSlugs = new Set(SEED_CATEGORIES.map(c => c.slug.toLowerCase()));

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
-  Award, ChevronLeft, ChevronRight, Filter, Info, AlertCircle, MapPin
+  Award, ChevronLeft, ChevronRight, Filter, Info, AlertCircle, MapPin, Sparkles, HelpCircle, ChevronDown
 } from 'lucide-react';
 import { Category, Business } from '../types';
 import { StorageService } from '../services/storageService';
@@ -12,13 +12,14 @@ import { BusinessCard } from '../components/business/BusinessCard';
 import { BannerDisplay } from '../components/business/BannerDisplay';
 import { BusinessCardSkeleton } from '../components/common/SkeletonCard';
 import { SEOHead } from '../components/seo/SEOHead';
-import { buildItemListSchema } from '../utils/schemaGenerator';
+import { buildItemListSchema, buildFAQSchema, buildGraphSchema } from '../utils/schemaGenerator';
 import {
   getCategoryCanonicalPath,
   getLocalityCanonicalPath,
   localityMatches
 } from '../utils/seoHelpers';
 import { CORE_LOCALITIES } from '../data/localityData';
+import { getCategoryEditorialContent } from '../data/seoCategoryData';
 
 export const CategoryDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -27,6 +28,7 @@ export const CategoryDetailPage: React.FC = () => {
   const [top10Businesses, setTop10Businesses] = useState<Business[]>([]);
   const [otherBusinesses, setOtherBusinesses] = useState<Business[]>([]);
   const [selectedLocality, setSelectedLocality] = useState<string>('all');
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -129,6 +131,16 @@ export const CategoryDetailPage: React.FC = () => {
     { name: category.name, url: canonicalPath },
   ];
 
+  const editorial = getCategoryEditorialContent(category);
+  const itemListSchema = buildItemListSchema(
+    h1Text,
+    allCategoryBusinesses.map(b => ({
+      name: b.name,
+      url: `/business/${b.slug || b.id}`,
+    }))
+  );
+  const faqSchema = editorial.faqs.length > 0 ? buildFAQSchema(editorial.faqs) : null;
+
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24">
       {/* Dynamic Category SEO Head */}
@@ -138,13 +150,7 @@ export const CategoryDetailPage: React.FC = () => {
         canonical={canonicalPath}
         breadcrumbs={breadcrumbItems}
         noIndex={allCategoryBusinesses.length === 0}
-        structuredData={buildItemListSchema(
-          h1Text,
-          allCategoryBusinesses.map(b => ({
-            name: b.name,
-            url: `/business/${b.slug || b.id}`,
-          }))
-        )}
+        structuredData={faqSchema ? buildGraphSchema(itemListSchema, faqSchema) : itemListSchema}
       />
 
       {/* Visible Semantic Breadcrumb Navigation */}
@@ -362,6 +368,96 @@ export const CategoryDetailPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* Vidisha-Specific Category Guide & Insights */}
+      <section className="mt-10 sm:mt-14 bg-[#141418] rounded-3xl p-6 sm:p-10 border border-[#26262e] shadow-lg">
+        <div className="max-w-4xl">
+          <div className="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-wider mb-2">
+            <Sparkles className="w-4 h-4 text-gold-400" />
+            <span>Local Guide & Insights</span>
+          </div>
+
+          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-4">
+            Guide to {category.name} in Vidisha
+          </h2>
+
+          <p className="text-sm text-[#d4d4d8] leading-relaxed font-light mb-8">
+            {editorial.overview}
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+            {editorial.highlights.map((h, idx) => (
+              <div key={idx} className="p-5 rounded-2xl bg-[#1a1a22] border border-[#2e2e3a]">
+                <div className="w-8 h-8 rounded-full bg-gold-500/10 text-gold-400 font-bold text-xs flex items-center justify-center mb-3">
+                  0{idx + 1}
+                </div>
+                <h3 className="font-bold text-sm text-white mb-2">{h.title}</h3>
+                <p className="text-xs text-[#a1a1aa] leading-relaxed font-light">
+                  {h.description}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#26262e] text-xs text-[#d4d4d8]">
+            <div className="p-4 bg-[#101014] rounded-xl border border-[#22222a]">
+              <strong className="text-gold-400 block mb-1">Locality Advice:</strong>
+              {editorial.localitiesAdvice}
+            </div>
+            <div className="p-4 bg-[#101014] rounded-xl border border-[#22222a]">
+              <strong className="text-gold-400 block mb-1">Visiting Tips:</strong>
+              {editorial.bookingAdvice}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Frequently Asked Questions */}
+      {editorial.faqs.length > 0 && (
+        <section className="mt-10 sm:mt-14 bg-[#141418] rounded-3xl p-6 sm:p-10 border border-[#26262e] shadow-lg">
+          <div className="max-w-3xl">
+            <div className="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-wider mb-2">
+              <HelpCircle className="w-4 h-4 text-gold-400" />
+              <span>Questions & Answers</span>
+            </div>
+
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-6">
+              Frequently Asked Questions About {category.name} in Vidisha
+            </h2>
+
+            <div className="space-y-3">
+              {editorial.faqs.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-2xl bg-[#1a1a22] border border-[#2a2a34] overflow-hidden transition-all"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full p-4 sm:p-5 text-left font-bold text-sm text-white flex items-center justify-between gap-4"
+                      aria-expanded={isOpen}
+                    >
+                      <span>{faq.question}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-gold-400 shrink-0 transition-transform ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#a1a1aa] leading-relaxed font-light border-t border-[#24242e]">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Mandatory Placement Disclosure */}
       <div className="mt-8 p-4 sm:p-5 bg-[#141418] rounded-2xl text-[11px] sm:text-xs text-[#a1a1aa] leading-relaxed border border-[#26262e]">

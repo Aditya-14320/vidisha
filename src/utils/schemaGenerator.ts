@@ -13,11 +13,23 @@ export const SITE_URL = 'https://vidishacity.in';
 export function getSchemaTypeForCategory(categoryId?: string, categorySlug?: string): string {
   const cat = `${categoryId || ''} ${categorySlug || ''}`.toLowerCase();
 
-  if (cat.includes('restaurant') || cat.includes('cafe') || cat.includes('food') || cat.includes('bakery')) {
+  if (cat.includes('bakery') || cat.includes('bakeries')) {
+    return 'Bakery';
+  }
+  if (cat.includes('restaurant') || cat.includes('food')) {
     return 'Restaurant';
+  }
+  if (cat.includes('cafe') || cat.includes('coffee')) {
+    return 'CafeOrCoffeeShop';
   }
   if (cat.includes('hotel') || cat.includes('resort') || cat.includes('lodge')) {
     return 'Hotel';
+  }
+  if (cat.includes('lawyer') || cat.includes('advocate') || cat.includes('legal')) {
+    return 'LegalService';
+  }
+  if (cat.includes('real-estate') || cat.includes('real estate') || cat.includes('property')) {
+    return 'RealEstateAgent';
   }
   if (cat.includes('pet')) {
     return 'PetStore';

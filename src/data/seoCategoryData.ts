@@ -1002,4 +1002,387 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
       { label: 'Browse by Locality', url: '/localities' },
     ],
   },
+
+  cafes: {
+    key: 'cafes',
+    path: '/cafes-in-vidisha',
+    categoryId: 'cat-restaurants',
+    categorySlug: 'restaurants-and-cafes',
+    categoryName: 'Cafes & Coffee Houses',
+    matchCategoryIds: ['cat-cafes', 'cat-restaurants'],
+    matchKeywords: ['cafe', 'coffee', 'bistro', 'espresso', 'rooftop cafe', 'tea', 'lounge', 'pizza', 'shakes'],
+    iconName: 'Coffee',
+    title: 'Cafes in Vidisha – Coffee Shops, Rooftop Cafes & Hangouts | Vidisha City',
+    metaDescription:
+      'Discover verified cafes in Vidisha, MP. Explore rooftop cafes, specialty coffee, shakes, pizza, and cozy hangout spots across Sanchi Road, Civil Lines & Station Road.',
+    h1: 'Cafes, Coffee Shops & Rooftop Hangouts in Vidisha',
+    subtitle:
+      'Verified coffee houses, rooftop cafes, fast-food bistros, and student-friendly hangouts across Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Cafes in Vidisha', url: '/cafes-in-vidisha' },
+    ],
+    localities: ['Sanchi Road', 'Civil Lines', 'Station Road', 'Shastri Nagar', 'Durga Nagar', 'Madhavganj'],
+    editorialGuide: {
+      overview:
+        'Vidisha’s cafe culture has grown rapidly around Sanchi Road, Civil Lines, and Station Road. Students, families, and travelers visit local cafes for freshly brewed coffee, cold shakes, wood-fired snacks, rooftop seating, and relaxed group gatherings.',
+      highlights: [
+        {
+          title: 'Rooftop & Ambience Seating',
+          description:
+            'Open-air rooftop lounges and cozy indoor cafes ideal for evening coffee, birthday celebrations, and weekend meetups.',
+        },
+        {
+          title: 'Coffee, Shakes & Quick Bites',
+          description:
+            'Fresh cold coffee, mojitos, sandwiches, pasta, burgers, and pizzas prepared for dine-in and takeaway.',
+        },
+        {
+          title: 'Group & Celebration Bookings',
+          description:
+            'Call or message cafe owners directly to reserve tables for small birthday parties or student get-togethers.',
+        },
+      ],
+      localitiesAdvice:
+        'Sanchi Road, Shastri Nagar, and Civil Lines feature popular modern cafes and rooftop bistros, while Station Road offers quick coffee and snack stops.',
+      bookingAdvice:
+        'Evening hours (6:00 PM to 10:00 PM) and weekends get busy—check timings or reserve group seating via phone or WhatsApp.',
+    },
+    faqs: [
+      {
+        question: 'Where are the best areas for cafes in Vidisha?',
+        answer:
+          'Sanchi Road, Shastri Nagar, Civil Lines, and Station Road host popular cafes, bistros, and rooftop dining spots in Vidisha.',
+      },
+      {
+        question: 'Do cafes in Vidisha allow birthday or group table reservations?',
+        answer:
+          'Yes, many cafes in Vidisha accept advance table reservations for small celebrations; contact the cafe directly using the phone or WhatsApp button.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Restaurants in Vidisha', url: '/restaurants-in-vidisha' },
+      { label: 'Hotels in Vidisha', url: '/hotels-in-vidisha' },
+      { label: 'Bakeries & Sweets', url: '/category/bakeries-and-sweets' },
+      { label: 'Sanchi Road Businesses', url: '/locality/sanchi-road' },
+    ],
+  },
+
+  realEstate: {
+    key: 'realEstate',
+    path: '/real-estate-in-vidisha',
+    categoryId: 'cat-real-estate',
+    categorySlug: 'real-estate',
+    categoryName: 'Real Estate',
+    matchCategoryIds: ['cat-real-estate'],
+    matchKeywords: ['real estate', 'property', 'property dealer', 'plot', 'flat', 'housing', 'broker', 'builder', 'colonizer'],
+    iconName: 'Home',
+    title: 'Real Estate in Vidisha – Property Dealers, Plots & Homes | Vidisha City',
+    metaDescription:
+      'Find verified real estate agents, property dealers, residential plots, flats, and commercial spaces in Vidisha, MP across Sanchi Road, Durga Nagar & Civil Lines.',
+    h1: 'Real Estate Agents, Property Dealers & Plots in Vidisha',
+    subtitle:
+      'Verified property consultants, residential colony developers, commercial shop rentals, and land advisors in Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Real Estate in Vidisha', url: '/real-estate-in-vidisha' },
+    ],
+    localities: ['Sanchi Road', 'Durga Nagar', 'Civil Lines', 'Station Road', 'Ahmedpur Road', 'Sherpura', 'Khariphatak'],
+    editorialGuide: {
+      overview:
+        'Growing residential colonies and commercial corridors in Vidisha—especially along Sanchi Road, Ahmedpur Road, Durga Nagar, and Teela Khedi—drive steady demand for residential plots, independent houses, rental flats, and shop spaces. Verified property dealers help buyers inspect sites and verify documentation.',
+      highlights: [
+        {
+          title: 'Residential Plots & Colonies',
+          description:
+            'Explore T&CP-approved residential plots, duplex homes, and developing housing colonies across expanding Vidisha wards.',
+        },
+        {
+          title: 'Commercial Shops & Rentals',
+          description:
+            'Locate showroom spaces, office suites, warehouses, and retail shops for lease or purchase near Station Road and Madhavganj.',
+        },
+        {
+          title: 'Documentation & Registry Guidance',
+          description:
+            'Connect directly with local real estate advisors to arrange site visits and coordinate RERA/municipal verification.',
+        },
+      ],
+      localitiesAdvice:
+        'Sanchi Road, Teela Khedi, and Ahmedpur Road see active residential plotting, while Station Road, Civil Lines, and Madhavganj lead commercial rentals.',
+      bookingAdvice:
+        'Always verify original title deeds, diversion papers, RERA/T&CP approvals, and municipal tax receipts before making any token payment.',
+    },
+    faqs: [
+      {
+        question: 'Which areas in Vidisha are popular for residential plots and homes?',
+        answer:
+          'Sanchi Road, Durga Nagar, Ahmedpur Road, Shastri Nagar, and Teela Khedi are popular residential growth corridors in Vidisha.',
+      },
+      {
+        question: 'How can I contact property dealers in Vidisha directly?',
+        answer:
+          'Use the verified phone or WhatsApp contact options on listed real estate profiles to schedule a site visit without intermediaries.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Lawyers in Vidisha', url: '/lawyers-in-vidisha' },
+      { label: 'Furniture Shops in Vidisha', url: '/furniture-shops-in-vidisha' },
+      { label: 'Civil Lines Businesses', url: '/locality/civil-lines' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
+  lawyers: {
+    key: 'lawyers',
+    path: '/lawyers-in-vidisha',
+    categoryId: 'cat-lawyers',
+    categorySlug: 'lawyers-and-advocates',
+    categoryName: 'Lawyers and Advocates',
+    matchCategoryIds: ['cat-lawyers'],
+    matchKeywords: ['lawyer', 'advocate', 'legal', 'notary', 'district court', 'law firm', 'tax advocate', 'vakil'],
+    iconName: 'Scale',
+    title: 'Lawyers in Vidisha – Advocates, Legal Advisors & Notary | Vidisha City',
+    metaDescription:
+      'Find verified lawyers and advocates in Vidisha, MP for civil, criminal, property registry, family law, and tax matters near Vidisha District Court & Civil Lines.',
+    h1: 'Lawyers, Advocates & Legal Consultants in Vidisha',
+    subtitle:
+      'Experienced civil, criminal, property documentation, family, and tax advocates serving Vidisha District Court.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Lawyers in Vidisha', url: '/lawyers-in-vidisha' },
+    ],
+    localities: ['Civil Lines', 'Collectorate Circle', 'Station Road', 'Madhavganj', 'Durga Nagar'],
+    editorialGuide: {
+      overview:
+        'Residents and businesses in Vidisha frequently seek trusted legal counsel for property registry verification, civil disputes, family matters, bail and criminal defense, affidavits, and GST/income tax compliance near the District & Sessions Court in Civil Lines.',
+      highlights: [
+        {
+          title: 'Property & Registry Verification',
+          description:
+            'Title search, sale deed drafting, mutation guidance, and legal due diligence before purchasing land or homes in Vidisha.',
+        },
+        {
+          title: 'Civil, Family & Criminal Practice',
+          description:
+            'Representation and consultation at Vidisha District Court and Tehsil courts for civil suits, family matters, and litigation.',
+        },
+        {
+          title: 'Notary, Agreements & Tax Advisory',
+          description:
+            'Rent agreements, affidavits, power of attorney drafting, GST registration, and business compliance consultation.',
+        },
+      ],
+      localitiesAdvice:
+        'Most advocate chambers and legal offices are concentrated around Civil Lines, District Court Road, and Collectorate Circle.',
+      bookingAdvice:
+        'Call ahead to schedule a chamber consultation after court hours (typically 4:30 PM – 8:00 PM) and carry relevant case or property documents.',
+    },
+    faqs: [
+      {
+        question: 'Where are lawyer chambers located in Vidisha?',
+        answer:
+          'Most advocates and notary offices operate near the District Court complex in Civil Lines and Collectorate Circle, Vidisha.',
+      },
+      {
+        question: 'Can I consult a Vidisha lawyer for property paper verification?',
+        answer:
+          'Yes, civil and property advocates in Vidisha offer title verification and sale deed drafting services; contact a listed advocate directly to book a review.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'Real Estate in Vidisha', url: '/real-estate-in-vidisha' },
+      { label: 'Civil Lines Businesses', url: '/locality/civil-lines' },
+      { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
 };
+
+export interface CategoryEditorialContent {
+  overview: string;
+  highlights: Array<{ title: string; description: string }>;
+  localitiesAdvice: string;
+  bookingAdvice: string;
+  faqs: Array<{ question: string; answer: string }>;
+}
+
+const BUILTIN_CATEGORY_EDITORIALS: Record<string, CategoryEditorialContent> = {
+  'cat-salons': {
+    overview:
+      'Beauty parlours, unisex hair salons, and bridal makeover studios in Vidisha offer hair styling, skin treatments, grooming packages, and wedding makeup across Civil Lines, Station Road, and Durga Nagar.',
+    highlights: [
+      { title: 'Bridal & Festive Makeup', description: 'HD and airbrush bridal packages, pre-bridal skincare, and saree draping.' },
+      { title: 'Unisex Hair & Grooming', description: 'Haircuts, keratin, hair spa, beard styling, and facial treatments.' },
+      { title: 'Hygienic Appointment Slots', description: 'Book weekend or wedding-season slots directly via phone or WhatsApp.' },
+    ],
+    localitiesAdvice: 'Civil Lines, Station Road, and Durga Nagar host modern unisex salons and bridal studios.',
+    bookingAdvice: 'Reserve wedding and festival makeup dates several weeks in advance.',
+    faqs: [
+      { question: 'Do salons in Vidisha offer bridal makeup packages?', answer: 'Yes, several beauty studios in Vidisha provide bridal, engagement, and party makeup packages.' },
+      { question: 'Can I book a salon appointment by phone?', answer: 'Yes, contact any listed salon directly using the phone or WhatsApp button on their profile.' },
+    ],
+  },
+  'cat-bakeries': {
+    overview:
+      'Vidisha’s bakeries and traditional sweet shops serve fresh desi ghee mithai, morning jalebis, custom birthday cakes, pastries, namkeens, and festive gift hampers across Bada Bazar, Madhavganj, and Station Road.',
+    highlights: [
+      { title: 'Custom Birthday & Wedding Cakes', description: 'Eggless theme cakes, photo cakes, and freshly baked pastries.' },
+      { title: 'Desi Ghee Sweets & Namkeen', description: 'Traditional Malwa and Bundelkhand sweets, kaju katli, laddoos, and dry-fruit hampers.' },
+      { title: 'Bulk Festive & Event Orders', description: 'Direct phone ordering for wedding bhaji boxes and corporate gifting.' },
+    ],
+    localitiesAdvice: 'Bada Bazar and Station Road are iconic for traditional sweet shops, while Civil Lines and Durga Nagar feature modern cake bakeries.',
+    bookingAdvice: 'Place custom cake orders 12–24 hours ahead for personalized designs.',
+    faqs: [
+      { question: 'Are 100% eggless cakes available in Vidisha bakeries?', answer: 'Yes, most bakeries in Vidisha specialize in fresh 100% eggless cakes and pastries.' },
+      { question: 'Where can I buy traditional sweets in Vidisha?', answer: 'Bada Bazar, Madhavganj, and Station Road feature established sweet and namkeen shops.' },
+    ],
+  },
+  'cat-schools': {
+    overview:
+      'Schools and educational institutions in Vidisha include CBSE, ICSE, and MP Board English and Hindi medium schools, pre-schools, and vocational academies serving families across Vidisha district.',
+    highlights: [
+      { title: 'CBSE & MP Board Campuses', description: 'Primary through senior secondary schooling with science, commerce, and humanities streams.' },
+      { title: 'Pre-Schools & Playgroups', description: 'Early childhood learning centres in residential colonies like Durga Nagar and Civil Lines.' },
+      { title: 'Direct Admission Inquiries', description: 'Contact school administration offices directly for prospectus, transport routes, and fee details.' },
+    ],
+    localitiesAdvice: 'Schools and playgroups operate across Civil Lines, Durga Nagar, Sanchi Road, and Sherpura.',
+    bookingAdvice: 'Check admission timelines between January and April for upcoming academic sessions.',
+    faqs: [
+      { question: 'Which curriculum boards are available in Vidisha schools?', answer: 'Vidisha has schools affiliated with CBSE, MP Board, and kindergarten play-school programs.' },
+      { question: 'How do I check school admission dates in Vidisha?', answer: 'Call the school office directly using the verified contact number on their Vidisha City profile.' },
+    ],
+  },
+  'cat-gift-shops': {
+    overview:
+      'Gift shops and stationery stores in Vidisha offer personalized photo frames, bouquets, soft toys, wedding return gifts, school supplies, and decorative items across Tilak Chowk, Bada Bazar, and Station Road.',
+    highlights: [
+      { title: 'Personalized & Custom Gifts', description: 'Printed mugs, engraved keepsakes, photo frames, and festive gift hampers.' },
+      { title: 'Greeting Cards, Toys & Florals', description: 'Birthday gifts, chocolates, artificial flowers, and children’s games.' },
+      { title: 'Stationery & Office Supplies', description: 'Notebooks, art materials, and seasonal celebration decor.' },
+    ],
+    localitiesAdvice: 'Tilak Chowk, Bada Bazar, and Madhavganj are central spots for gift, toy, and stationery shopping.',
+    bookingAdvice: 'Call ahead for same-day custom photo printing or gift hamper packing.',
+    faqs: [
+      { question: 'Can I order customized photo gifts in Vidisha?', answer: 'Yes, several gift shops in Vidisha provide personalized mug printing, framing, and custom hampers.' },
+      { question: 'Where are gift and stationery markets in Vidisha?', answer: 'Tilak Chowk, Bada Bazar, and Station Road have multiple gift and stationery stores.' },
+    ],
+  },
+  'cat-home-repair': {
+    overview:
+      'Home repair professionals in Vidisha provide electrical wiring, plumbing fixes, AC servicing, RO water purifier repair, carpentry, and painting across all city wards.',
+    highlights: [
+      { title: 'Electricians & Plumbers', description: 'Quick fault diagnosis, motor/pump servicing, pipe leaks, and inverter wiring.' },
+      { title: 'AC & Appliance Technicians', description: 'Window and split AC servicing, gas refilling, fridge, and washing machine repairs.' },
+      { title: 'Doorstep Service Across Vidisha', description: 'Call technicians directly for same-day home visits without middleman fees.' },
+    ],
+    localitiesAdvice: 'Technicians serve Station Road, Durga Nagar, Khariphatak, Civil Lines, Madhavganj, and surrounding colonies.',
+    bookingAdvice: 'Mention your exact colony and appliance model when calling for faster service.',
+    faqs: [
+      { question: 'Do electricians and plumbers in Vidisha visit residential colonies?', answer: 'Yes, listed technicians provide doorstep service across all major Vidisha neighborhoods.' },
+      { question: 'How can I book AC servicing in Vidisha?', answer: 'Call or WhatsApp listed repair technicians directly to schedule a home visit.' },
+    ],
+  },
+  'cat-bike-repair': {
+    overview:
+      'Two-wheeler service centres and multi-brand bike mechanics in Vidisha handle periodic servicing, engine tuning, brake and clutch repair, puncture assistance, and genuine spare parts.',
+    highlights: [
+      { title: 'Multi-Brand Bike & Scooter Service', description: 'Oil change, chain-sprocket replacement, carburetor/FI cleaning, and brake servicing.' },
+      { title: 'Genuine Spare Parts & Tyres', description: 'Original lubricants, batteries, tubeless tyres, and replacement components.' },
+      { title: 'Quick Turnaround', description: 'Call workshops ahead to confirm slot availability and spare part stock.' },
+    ],
+    localitiesAdvice: 'Bike garages and spare-part markets operate along Station Road, Khariphatak, Sanchi Road, and Madhavganj.',
+    bookingAdvice: 'Drop off your vehicle in morning hours for same-day periodic servicing.',
+    faqs: [
+      { question: 'Where are bike repair workshops located in Vidisha?', answer: 'Two-wheeler workshops are located along Station Road, Khariphatak, Sanchi Road, and Madhavganj.' },
+      { question: 'Do Vidisha bike mechanics service scooters and EVs too?', answer: 'Yes, many workshops service petrol motorcycles and scooters; call ahead to check EV support.' },
+    ],
+  },
+  'cat-automobile': {
+    overview:
+      'Automobile dealers in Vidisha include authorized four-wheeler showrooms, tractor agencies, pre-owned car dealers, and commercial vehicle centres along Sanchi Road and Station Road.',
+    highlights: [
+      { title: 'New Cars & Tractors', description: 'Authorized showrooms with test drives, vehicle finance, and insurance support.' },
+      { title: 'Certified Pre-Owned Vehicles', description: 'Inspected used cars and exchange valuation services.' },
+      { title: 'Accessories & Service Bays', description: 'Authorized periodic maintenance, wheel alignment, and genuine accessories.' },
+    ],
+    localitiesAdvice: 'Major automobile showrooms and tractor dealerships are situated along Sanchi Road and highway corridors.',
+    bookingAdvice: 'Call showrooms in advance to schedule test drives or vehicle service appointments.',
+    faqs: [
+      { question: 'Where are car and tractor showrooms located in Vidisha?', answer: 'Most automobile and tractor dealerships are along Sanchi Road and nearby highway corridors.' },
+      { question: 'Do automobile dealers in Vidisha assist with vehicle finance?', answer: 'Yes, dealerships typically facilitate bank and NBFC auto loans; contact them directly for current plans.' },
+    ],
+  },
+  'cat-photography': {
+    overview:
+      'Photography studios and event teams in Vidisha specialize in wedding cinematography, pre-wedding shoots near Sanchi and Udayagiri, candid photography, passport photos, and event coverage.',
+    highlights: [
+      { title: 'Wedding & Pre-Wedding Shoots', description: 'Cinematic 4K coverage, drone videography, and traditional wedding albums.' },
+      { title: 'Studio Portraits & Passport Photos', description: 'Quick studio photography, baby shoots, and photo framing.' },
+      { title: 'Event & Corporate Coverage', description: 'Full photography and video production for social and cultural events.' },
+    ],
+    localitiesAdvice: 'Studios operate across Station Road, Madhavganj, Civil Lines, and Tilak Chowk.',
+    bookingAdvice: 'Book wedding photography teams early during peak November–March marriage dates.',
+    faqs: [
+      { question: 'Do Vidisha photographers cover destination or Sanchi pre-wedding shoots?', answer: 'Yes, local photography studios frequently shoot weddings and pre-wedding sessions across Vidisha and Sanchi.' },
+      { question: 'How can I review packages and availability?', answer: 'Contact listed studios directly on phone or WhatsApp for portfolio links and date availability.' },
+    ],
+  },
+};
+
+export function getCategoryEditorialContent(category: {
+  id: string;
+  name: string;
+  description?: string;
+  seoIntro?: string;
+}): CategoryEditorialContent {
+  if (BUILTIN_CATEGORY_EDITORIALS[category.id]) {
+    return BUILTIN_CATEGORY_EDITORIALS[category.id];
+  }
+  const matchedSeoPage = Object.values(SEO_CATEGORY_PAGES).find((p) => p.categoryId === category.id);
+  if (matchedSeoPage) {
+    return {
+      overview: matchedSeoPage.editorialGuide.overview,
+      highlights: matchedSeoPage.editorialGuide.highlights,
+      localitiesAdvice: matchedSeoPage.editorialGuide.localitiesAdvice,
+      bookingAdvice: matchedSeoPage.editorialGuide.bookingAdvice,
+      faqs: matchedSeoPage.faqs,
+    };
+  }
+  const lower = category.name.toLowerCase();
+  return {
+    overview:
+      category.seoIntro?.trim() ||
+      category.description?.trim() ||
+      `Explore verified ${lower} operating in Vidisha, Madhya Pradesh (PIN 464001). Compare local businesses, inspect addresses and opening hours, and connect directly by phone or WhatsApp.`,
+    highlights: [
+      {
+        title: `Verified ${category.name} in Vidisha`,
+        description: `Browse approved local providers in ${category.name} with confirmed physical addresses in Vidisha.`,
+      },
+      {
+        title: 'Direct Phone & WhatsApp Contact',
+        description: 'Reach business owners directly to check availability, pricing, and appointment or visiting hours.',
+      },
+      {
+        title: 'Coverage Across Localities',
+        description: 'Discover options around Station Road, Civil Lines, Durga Nagar, Madhavganj, Tilak Chowk, and Bada Bazar.',
+      },
+    ],
+    localitiesAdvice: `Use the locality filter above to narrow ${lower} across Station Road, Civil Lines, Durga Nagar, Khariphatak, Madhavganj, and Bada Bazar.`,
+    bookingAdvice: 'Call or message businesses directly before visiting to confirm timings and service availability.',
+    faqs: [
+      {
+        question: `How do I contact verified ${lower} in Vidisha?`,
+        answer: `Open any verified listing in ${category.name} to use the direct phone call, WhatsApp, or Google Maps directions buttons.`,
+      },
+      {
+        question: `How can I list my ${lower} business on Vidisha City?`,
+        answer: `Business owners in Vidisha can submit their establishment details on the List Your Business page for verification.`,
+      },
+    ],
+  };
+}

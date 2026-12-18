@@ -195,10 +195,12 @@ const DEFAULT_CATEGORIES = [
   { id: 'cat-photography', slug: 'photography-and-events', name: 'Photography and Events', isActive: true },
   { id: 'cat-furniture', slug: 'furniture-and-home-decor', name: 'Furniture and Home Decor', isActive: true },
   { id: 'cat-grocery', slug: 'grocery-and-supermarkets', name: 'Grocery and Supermarkets', isActive: true },
+  { id: 'cat-lawyers', slug: 'lawyers-and-advocates', name: 'Lawyers and Advocates', isActive: true },
 ];
 
 const CATEGORY_TO_SEO_PATH = {
   'cat-restaurants': '/restaurants-in-vidisha',
+  'cat-cafes': '/cafes-in-vidisha',
   'cat-hotels': '/hotels-in-vidisha',
   'cat-doctors': '/doctors-in-vidisha',
   'cat-hospitals': '/hospitals-in-vidisha',
@@ -209,6 +211,8 @@ const CATEGORY_TO_SEO_PATH = {
   'cat-furniture': '/furniture-shops-in-vidisha',
   'cat-grocery': '/grocery-shops-in-vidisha',
   'cat-pet-shops': '/pet-shops-in-vidisha',
+  'cat-real-estate': '/real-estate-in-vidisha',
+  'cat-lawyers': '/lawyers-in-vidisha',
 };
 
 const CORE_LOCALITIES = [
@@ -574,6 +578,54 @@ const SEO_LANDING_PAGES = [
       { question: 'Do pet shops in Vidisha carry aquarium and fish supplies?', answer: 'Yes, local pet and aquarium stores carry fish food, filters, tanks, and care accessories; call the listed store directly to check stock.' },
     ],
   },
+  {
+    key: 'cafes',
+    path: '/cafes-in-vidisha',
+    title: 'Cafes in Vidisha – Coffee Shops, Rooftop Cafes & Hangouts | Vidisha City',
+    description: 'Discover verified cafes in Vidisha, MP. Explore rooftop cafes, specialty coffee, shakes, pizza, and cozy hangout spots across Sanchi Road, Civil Lines & Station Road.',
+    h1: 'Cafes, Coffee Shops & Rooftop Hangouts in Vidisha',
+    category: 'Cafes & Coffee Houses',
+    categoryId: 'cat-restaurants',
+    matchCategoryIds: ['cat-cafes', 'cat-restaurants'],
+    matchKeywords: ['cafe', 'coffee', 'bistro', 'espresso', 'rooftop cafe', 'tea', 'lounge', 'pizza', 'shakes'],
+    overview: 'Vidisha’s cafe culture has grown rapidly around Sanchi Road, Civil Lines, and Station Road. Students, families, and travelers visit local cafes for freshly brewed coffee, cold shakes, wood-fired snacks, rooftop seating, and relaxed group gatherings.',
+    faqs: [
+      { question: 'Where are the best areas for cafes in Vidisha?', answer: 'Sanchi Road, Shastri Nagar, Civil Lines, and Station Road host popular cafes, bistros, and rooftop dining spots in Vidisha.' },
+      { question: 'Do cafes in Vidisha allow birthday or group table reservations?', answer: 'Yes, many cafes in Vidisha accept advance table reservations for small celebrations; contact the cafe directly using the phone or WhatsApp button.' },
+    ],
+  },
+  {
+    key: 'realEstate',
+    path: '/real-estate-in-vidisha',
+    title: 'Real Estate in Vidisha – Property Dealers, Plots & Homes | Vidisha City',
+    description: 'Find verified real estate agents, property dealers, residential plots, flats, and commercial spaces in Vidisha, MP across Sanchi Road, Durga Nagar & Civil Lines.',
+    h1: 'Real Estate Agents, Property Dealers & Plots in Vidisha',
+    category: 'Real Estate',
+    categoryId: 'cat-real-estate',
+    matchCategoryIds: ['cat-real-estate'],
+    matchKeywords: ['real estate', 'property', 'property dealer', 'plot', 'flat', 'housing', 'broker', 'builder', 'colonizer'],
+    overview: 'Growing residential colonies and commercial corridors in Vidisha—especially along Sanchi Road, Ahmedpur Road, Durga Nagar, and Teela Khedi—drive steady demand for residential plots, independent houses, rental flats, and shop spaces. Verified property dealers help buyers inspect sites and verify documentation.',
+    faqs: [
+      { question: 'Which areas in Vidisha are popular for residential plots and homes?', answer: 'Sanchi Road, Durga Nagar, Ahmedpur Road, Shastri Nagar, and Teela Khedi are popular residential growth corridors in Vidisha.' },
+      { question: 'How can I contact property dealers in Vidisha directly?', answer: 'Use the verified phone or WhatsApp contact options on listed real estate profiles to schedule a site visit without intermediaries.' },
+    ],
+  },
+  {
+    key: 'lawyers',
+    path: '/lawyers-in-vidisha',
+    title: 'Lawyers in Vidisha – Advocates, Legal Advisors & Notary | Vidisha City',
+    description: 'Find verified lawyers and advocates in Vidisha, MP for civil, criminal, property registry, family law, and tax matters near Vidisha District Court & Civil Lines.',
+    h1: 'Lawyers, Advocates & Legal Consultants in Vidisha',
+    category: 'Lawyers and Advocates',
+    categoryId: 'cat-lawyers',
+    matchCategoryIds: ['cat-lawyers'],
+    matchKeywords: ['lawyer', 'advocate', 'legal', 'notary', 'district court', 'law firm', 'tax advocate', 'vakil'],
+    overview: 'Residents and businesses in Vidisha frequently seek trusted legal counsel for property registry verification, civil disputes, family matters, bail and criminal defense, affidavits, and GST/income tax compliance near the District & Sessions Court in Civil Lines.',
+    faqs: [
+      { question: 'Where are lawyer chambers located in Vidisha?', answer: 'Most advocates and notary offices operate near the District Court complex in Civil Lines and Collectorate Circle, Vidisha.' },
+      { question: 'Can I consult a Vidisha lawyer for property paper verification?', answer: 'Yes, civil and property advocates in Vidisha offer title verification and sale deed drafting services; contact a listed advocate directly to book a review.' },
+    ],
+  },
 ];
 
 function matchesKeywordWordBoundary(haystack, keyword) {
@@ -591,6 +643,9 @@ function matchSEOPageBusinesses(page, publishedBusinesses) {
     const hay = [biz.name, biz.categoryName, biz.subcategory, biz.description, ...(biz.services || [])].join(' ');
     if (catIds.has(biz.categoryId)) {
       if (page.key === 'mobiles' && biz.categoryId === 'cat-electronics') {
+        return keywords.some((kw) => matchesKeywordWordBoundary(hay, kw));
+      }
+      if (page.key === 'cafes' && biz.categoryId === 'cat-restaurants') {
         return keywords.some((kw) => matchesKeywordWordBoundary(hay, kw));
       }
       if (page.key === 'medicalStores' && (biz.categoryId === 'cat-hospitals' || biz.categoryId === 'cat-doctors')) {
@@ -628,11 +683,23 @@ function getLatestDate(values, fallback = TODAY) {
 function getSchemaTypeForCategory(categoryId, categorySlug) {
   const cat = `${categoryId || ''} ${categorySlug || ''}`.toLowerCase();
 
-  if (cat.includes('restaurant') || cat.includes('cafe') || cat.includes('food') || cat.includes('bakery')) {
+  if (cat.includes('bakery') || cat.includes('bakeries')) {
+    return 'Bakery';
+  }
+  if (cat.includes('restaurant') || cat.includes('food')) {
     return 'Restaurant';
+  }
+  if (cat.includes('cafe') || cat.includes('coffee')) {
+    return 'CafeOrCoffeeShop';
   }
   if (cat.includes('hotel') || cat.includes('resort') || cat.includes('lodge')) {
     return 'Hotel';
+  }
+  if (cat.includes('lawyer') || cat.includes('advocate') || cat.includes('legal')) {
+    return 'LegalService';
+  }
+  if (cat.includes('real-estate') || cat.includes('real estate') || cat.includes('property')) {
+    return 'RealEstateAgent';
   }
   if (cat.includes('pet')) {
     return 'PetStore';
@@ -1553,25 +1620,54 @@ function prerenderPages({ businesses, categories, localities }) {
         { name: 'Categories', url: '/categories' },
         { name: cat.name, url: canonicalPath },
       ];
+      const lowerName = cat.name.toLowerCase();
+      const introText =
+        cat.seoIntro ||
+        cat.description ||
+        `Explore verified ${lowerName} operating across Vidisha, Madhya Pradesh (PIN 464001). Compare addresses, phone numbers, and opening hours.`;
+      const catFaqs = [
+        {
+          question: `How do I contact verified ${lowerName} in Vidisha?`,
+          answer: `Open any verified listing in ${cat.name} on Vidisha City to use direct phone call, WhatsApp, or Google Maps directions.`,
+        },
+        {
+          question: `How can I list my ${lowerName} business on Vidisha City?`,
+          answer: `Business owners in Vidisha can submit their establishment details through the List Your Business page for administrative verification.`,
+        },
+      ];
+      const itemListSchema = buildItemListSchema(
+        h1Text,
+        matchingBiz.map((b) => ({
+          name: b.name,
+          url: `/business/${b.slug || b.id}`,
+        }))
+      );
+      const faqSchema = buildFAQSchema(catFaqs);
+
       renderPage({
         relativePath: `/category/${cat.slug}`,
         canonicalPath,
         title: cat.seoTitle || `${cat.name} in Vidisha – Verified Listings & Contacts | Vidisha City`,
-        description: cat.seoDescription || `Find verified ${cat.name.toLowerCase()} in Vidisha, Madhya Pradesh. ${cat.description || ''} View addresses, phone numbers, hours, and directions.`,
+        description: cat.seoDescription || `Find verified ${lowerName} in Vidisha, Madhya Pradesh. ${cat.description || ''} View addresses, phone numbers, hours, and directions.`,
         h1: h1Text,
         noIndex: matchingBiz.length === 0,
         breadcrumbs,
-        structuredData: buildItemListSchema(
-          h1Text,
-          matchingBiz.map((b) => ({
-            name: b.name,
-            url: `/business/${b.slug || b.id}`,
-          }))
-        ),
+        structuredData: buildGraphSchema(itemListSchema, faqSchema),
         bodyContent: `
           <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/categories">Categories</a> / ${escapeHtml(cat.name)}</nav>
-          <p>${escapeHtml(cat.seoIntro || cat.description || '')}</p>
-          <ul>${matchingBiz.map((b) => `<li><a href="/business/${b.slug || b.id}">${escapeHtml(b.name)}</a> – ${escapeHtml(b.locality)}</li>`).join('')}</ul>
+          <article>
+            <p>${escapeHtml(introText)}</p>
+            <h2>Verified ${escapeHtml(cat.name)} in Vidisha</h2>
+            ${
+              matchingBiz.length > 0
+                ? `<ul>${matchingBiz.map((b) => `<li><a href="/business/${b.slug || b.id}">${escapeHtml(b.name)}</a> – ${escapeHtml(b.locality)}</li>`).join('')}</ul>`
+                : `<p>Currently no published listings in ${escapeHtml(cat.name)}. Businesses in Vidisha can <a href="/list-your-business">register their listing</a>.</p>`
+            }
+            <h3>Frequently Asked Questions</h3>
+            <dl>${catFaqs.map((f) => `<dt>${escapeHtml(f.question)}</dt><dd>${escapeHtml(f.answer)}</dd>`).join('')}</dl>
+            <h3>Explore Localities in Vidisha</h3>
+            <ul>${CORE_LOCALITIES.map((l) => `<li><a href="/locality/${l.slug}">${escapeHtml(l.name)}</a></li>`).join('')}</ul>
+          </article>
         `,
       });
     });

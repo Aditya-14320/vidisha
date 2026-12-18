@@ -58,12 +58,15 @@ export const App: React.FC = () => {
           <Route path="electronics-shops-in-vidisha" element={<SEOCategoryPage categoryKey="electronics" />} />
           <Route path="furniture-shops-in-vidisha" element={<SEOCategoryPage categoryKey="furniture" />} />
           <Route path="restaurants-in-vidisha" element={<SEOCategoryPage categoryKey="restaurants" />} />
+          <Route path="cafes-in-vidisha" element={<SEOCategoryPage categoryKey="cafes" />} />
           <Route path="hotels-in-vidisha" element={<SEOCategoryPage categoryKey="hotels" />} />
           <Route path="doctors-in-vidisha" element={<SEOCategoryPage categoryKey="doctors" />} />
           <Route path="hospitals-in-vidisha" element={<SEOCategoryPage categoryKey="hospitals" />} />
           <Route path="coaching-in-vidisha" element={<SEOCategoryPage categoryKey="coaching" />} />
           <Route path="gyms-in-vidisha" element={<SEOCategoryPage categoryKey="gyms" />} />
           <Route path="pet-shops-in-vidisha" element={<SEOCategoryPage categoryKey="petShops" />} />
+          <Route path="real-estate-in-vidisha" element={<SEOCategoryPage categoryKey="realEstate" />} />
+          <Route path="lawyers-in-vidisha" element={<SEOCategoryPage categoryKey="lawyers" />} />
           <Route path="repair-services-in-vidisha" element={<SEOCategoryPage categoryKey="repairServices" />} />
           <Route path="business/:slug" element={<BusinessDetailPage />} />
           <Route path="search" element={<SearchPage />} />

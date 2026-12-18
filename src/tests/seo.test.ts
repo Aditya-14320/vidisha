@@ -18,7 +18,8 @@ import {
   parseOpeningHoursToSpecs
 } from '../utils/schemaGenerator';
 import { CORE_LOCALITIES, buildLocalityConfig } from '../data/localityData';
-import { SEO_CATEGORY_PAGES } from '../data/seoCategoryData';
+import { SEO_CATEGORY_PAGES, getCategoryEditorialContent } from '../data/seoCategoryData';
+import { businessMatchesSEOPage } from '../utils/seoHelpers';
 
 function makeBusiness(overrides: Partial<Business> = {}): Business {
   return {
@@ -163,6 +164,7 @@ describe('SEO Rules, Publishing, Sitemap, Localities & Schema', () => {
       '/electronics-shops-in-vidisha',
       '/furniture-shops-in-vidisha',
       '/restaurants-in-vidisha',
+      '/cafes-in-vidisha',
       '/doctors-in-vidisha',
       '/hospitals-in-vidisha',
       '/repair-services-in-vidisha',
@@ -170,6 +172,8 @@ describe('SEO Rules, Publishing, Sitemap, Localities & Schema', () => {
       '/coaching-in-vidisha',
       '/gyms-in-vidisha',
       '/pet-shops-in-vidisha',
+      '/real-estate-in-vidisha',
+      '/lawyers-in-vidisha',
     ];
 
     const allPages = Object.values(SEO_CATEGORY_PAGES);
@@ -202,12 +206,39 @@ describe('SEO Rules, Publishing, Sitemap, Localities & Schema', () => {
 
   it('maps categories to specific Schema.org types and parses verified openingHours cleanly', () => {
     expect(getSchemaTypeForCategory('cat-restaurants', 'restaurants-and-cafes')).toBe('Restaurant');
+    expect(getSchemaTypeForCategory('cat-cafes', 'cafes-and-coffee')).toBe('CafeOrCoffeeShop');
+    expect(getSchemaTypeForCategory('cat-bakeries', 'bakeries-and-sweets')).toBe('Bakery');
     expect(getSchemaTypeForCategory('cat-hotels', 'hotels-and-resorts')).toBe('Hotel');
     expect(getSchemaTypeForCategory('cat-gyms', 'gyms-and-fitness')).toBe('ExerciseGym');
     expect(getSchemaTypeForCategory('cat-pet-shops', 'pet-shops-and-services')).toBe('PetStore');
     expect(getSchemaTypeForCategory('cat-clothing', 'clothing-and-fashion')).toBe('ClothingStore');
+    expect(getSchemaTypeForCategory('cat-real-estate', 'real-estate')).toBe('RealEstateAgent');
+    expect(getSchemaTypeForCategory('cat-lawyers', 'lawyers-and-advocates')).toBe('LegalService');
     expect(getSchemaTypeForCategory('cat-gift-shops', 'gift-shops')).toBe('Store');
-    expect(getSchemaTypeForCategory('cat-real-estate', 'real-estate')).toBe('LocalBusiness');
+    expect(getSchemaTypeForCategory('cat-photography', 'photography-and-events')).toBe('LocalBusiness');
+
+    const pureVegRestaurant = makeBusiness({
+      id: 'biz-rest',
+      name: 'Bapu Ki Kutia',
+      categoryId: 'cat-restaurants',
+      categoryName: 'Restaurants and Cafes',
+      description: 'Pure veg family restaurant and thalis.',
+      services: ['Lunch Thali', 'Family Dining'],
+    });
+    const rooftopCafe = makeBusiness({
+      id: 'biz-cafe',
+      name: 'Blue Lagoon Rooftop Cafe & Restaurant',
+      categoryId: 'cat-restaurants',
+      categoryName: 'Restaurants and Cafes',
+      description: 'Coffee, shakes, pizza and rooftop cafe seating.',
+      services: ['Coffee', 'Pizza'],
+    });
+    expect(businessMatchesSEOPage(SEO_CATEGORY_PAGES.cafes, pureVegRestaurant)).toBe(false);
+    expect(businessMatchesSEOPage(SEO_CATEGORY_PAGES.cafes, rooftopCafe)).toBe(true);
+
+    const dynamicEditorial = getCategoryEditorialContent({ id: 'cat-custom-solar', name: 'Solar Dealers' });
+    expect(dynamicEditorial.overview.toLowerCase()).toContain('solar dealers');
+    expect(dynamicEditorial.faqs.length).toBeGreaterThan(0);
 
     const parsed = parseOpeningHoursToSpecs('09:00 AM - 08:30 PM', 'Sunday');
     expect(parsed.openingHoursSpecification).toHaveLength(1);

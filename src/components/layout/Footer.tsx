@@ -69,7 +69,17 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/restaurants-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
-                  Restaurants & Cafes
+                  Restaurants in Vidisha
+                </Link>
+              </li>
+              <li>
+                <Link to="/cafes-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Cafes in Vidisha
+                </Link>
+              </li>
+              <li>
+                <Link to="/hotels-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Hotels in Vidisha
                 </Link>
               </li>
               <li>
@@ -78,8 +88,28 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/gyms-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Gyms in Vidisha
+                </Link>
+              </li>
+              <li>
+                <Link to="/coaching-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Coaching in Vidisha
+                </Link>
+              </li>
+              <li>
                 <Link to="/pet-shops-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
                   Pet Shops in Vidisha
+                </Link>
+              </li>
+              <li>
+                <Link to="/real-estate-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Real Estate in Vidisha
+                </Link>
+              </li>
+              <li>
+                <Link to="/lawyers-in-vidisha" className="text-[#a1a1aa] hover:text-gold-400 transition-colors">
+                  Lawyers in Vidisha
                 </Link>
               </li>
               <li>

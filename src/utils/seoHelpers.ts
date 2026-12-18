@@ -71,6 +71,7 @@ export function isBusinessPublished(biz: Business | null | undefined, now: Date 
  */
 export const CATEGORY_TO_CANONICAL_SEO_PATH: Record<string, string> = {
   'cat-restaurants': '/restaurants-in-vidisha',
+  'cat-cafes': '/cafes-in-vidisha',
   'cat-hotels': '/hotels-in-vidisha',
   'cat-doctors': '/doctors-in-vidisha',
   'cat-hospitals': '/hospitals-in-vidisha',
@@ -81,6 +82,8 @@ export const CATEGORY_TO_CANONICAL_SEO_PATH: Record<string, string> = {
   'cat-furniture': '/furniture-shops-in-vidisha',
   'cat-grocery': '/grocery-shops-in-vidisha',
   'cat-pet-shops': '/pet-shops-in-vidisha',
+  'cat-real-estate': '/real-estate-in-vidisha',
+  'cat-lawyers': '/lawyers-in-vidisha',
 };
 
 /**
@@ -143,6 +146,9 @@ export function businessMatchesSEOPage(
 
   if (targetCategoryIds.has(biz.categoryId)) {
     if (page.key === 'mobiles' && biz.categoryId === 'cat-electronics') {
+      return keywords.some((kw) => matchesKeywordWordBoundary(haystack, kw));
+    }
+    if (page.key === 'cafes' && biz.categoryId === 'cat-restaurants') {
       return keywords.some((kw) => matchesKeywordWordBoundary(haystack, kw));
     }
     if (page.key === 'medicalStores' && (biz.categoryId === 'cat-hospitals' || biz.categoryId === 'cat-doctors')) {

@@ -201,6 +201,16 @@ export const SEED_CATEGORIES: Category[] = [
     isActive: true,
     businessCount: 0,
   },
+  {
+    id: 'cat-lawyers',
+    name: 'Lawyers and Advocates',
+    slug: 'lawyers-and-advocates',
+    description: 'Civil, criminal, property, family, and tax advocates practicing at Vidisha District Court.',
+    icon: 'Scale',
+    order: 21,
+    isActive: true,
+    businessCount: 0,
+  },
 ];
 
 export const SEED_PACKAGES: ListingPackageConfig[] = [

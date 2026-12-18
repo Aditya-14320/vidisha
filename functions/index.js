@@ -225,6 +225,7 @@ function localityMatches(bizLocality, target) {
 
 const CATEGORY_TO_SEO_PATH = {
   'cat-restaurants': '/restaurants-in-vidisha',
+  'cat-cafes': '/cafes-in-vidisha',
   'cat-hotels': '/hotels-in-vidisha',
   'cat-doctors': '/doctors-in-vidisha',
   'cat-hospitals': '/hospitals-in-vidisha',
@@ -235,6 +236,8 @@ const CATEGORY_TO_SEO_PATH = {
   'cat-furniture': '/furniture-shops-in-vidisha',
   'cat-grocery': '/grocery-shops-in-vidisha',
   'cat-pet-shops': '/pet-shops-in-vidisha',
+  'cat-real-estate': '/real-estate-in-vidisha',
+  'cat-lawyers': '/lawyers-in-vidisha',
 };
 
 const DEFAULT_CATEGORIES = [
@@ -258,6 +261,7 @@ const DEFAULT_CATEGORIES = [
   { id: 'cat-photography', slug: 'photography-and-events', name: 'Photography and Events', isActive: true },
   { id: 'cat-furniture', slug: 'furniture-and-home-decor', name: 'Furniture and Home Decor', isActive: true },
   { id: 'cat-grocery', slug: 'grocery-and-supermarkets', name: 'Grocery and Supermarkets', isActive: true },
+  { id: 'cat-lawyers', slug: 'lawyers-and-advocates', name: 'Lawyers and Advocates', isActive: true },
 ];
 
 const CORE_LOCALITIES = [
@@ -306,6 +310,24 @@ const SEO_LANDING_MATCHERS = [
     catIds: ['cat-pet-shops'],
     keywords: ['pet', 'pet shop', 'dog food', 'cat food', 'aquarium', 'puppy', 'pet accessories', 'pet care'],
   },
+  {
+    key: 'cafes',
+    path: '/cafes-in-vidisha',
+    catIds: ['cat-cafes', 'cat-restaurants'],
+    keywords: ['cafe', 'coffee', 'bistro', 'espresso', 'rooftop cafe', 'tea', 'lounge', 'pizza', 'shakes'],
+  },
+  {
+    key: 'realEstate',
+    path: '/real-estate-in-vidisha',
+    catIds: ['cat-real-estate'],
+    keywords: ['real estate', 'property', 'property dealer', 'plot', 'flat', 'housing', 'broker', 'builder', 'colonizer'],
+  },
+  {
+    key: 'lawyers',
+    path: '/lawyers-in-vidisha',
+    catIds: ['cat-lawyers'],
+    keywords: ['lawyer', 'advocate', 'legal', 'notary', 'district court', 'law firm', 'tax advocate', 'vakil'],
+  },
 ];
 
 function escapeXml(str) {
@@ -331,6 +353,9 @@ function matchPage(page, businesses) {
     const hay = [b.name, b.categoryName, b.subcategory, b.description, ...(b.services || [])].join(' ');
     if (catSet.has(b.categoryId)) {
       if (page.key === 'mobiles' && b.categoryId === 'cat-electronics') {
+        return keywords.some((kw) => matchesKeywordWordBoundary(hay, kw));
+      }
+      if (page.key === 'cafes' && b.categoryId === 'cat-restaurants') {
         return keywords.some((kw) => matchesKeywordWordBoundary(hay, kw));
       }
       if (page.key === 'medicalStores' && (b.categoryId === 'cat-hospitals' || b.categoryId === 'cat-doctors')) {

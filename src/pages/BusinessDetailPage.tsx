@@ -728,12 +728,15 @@ export const BusinessDetailPage: React.FC = () => {
               {[
                 { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
                 { label: 'Restaurants in Vidisha', url: '/restaurants-in-vidisha' },
+                { label: 'Cafes in Vidisha', url: '/cafes-in-vidisha' },
                 { label: 'Hotels in Vidisha', url: '/hotels-in-vidisha' },
                 { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
                 { label: 'Hospitals in Vidisha', url: '/hospitals-in-vidisha' },
                 { label: 'Coaching in Vidisha', url: '/coaching-in-vidisha' },
                 { label: 'Gyms in Vidisha', url: '/gyms-in-vidisha' },
                 { label: 'Pet Shops in Vidisha', url: '/pet-shops-in-vidisha' },
+                { label: 'Real Estate in Vidisha', url: '/real-estate-in-vidisha' },
+                { label: 'Lawyers in Vidisha', url: '/lawyers-in-vidisha' },
                 { label: 'Browse Localities', url: '/localities' },
               ].map((item) => (
                 <Link

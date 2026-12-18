@@ -363,20 +363,23 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {[
               { label: 'All Shops in Vidisha', to: '/shops-in-vidisha' },
+              { label: 'Restaurants in Vidisha', to: '/restaurants-in-vidisha' },
+              { label: 'Cafes in Vidisha', to: '/cafes-in-vidisha' },
+              { label: 'Hotels in Vidisha', to: '/hotels-in-vidisha' },
+              { label: 'Doctors in Vidisha', to: '/doctors-in-vidisha' },
+              { label: 'Hospitals in Vidisha', to: '/hospitals-in-vidisha' },
+              { label: 'Gyms in Vidisha', to: '/gyms-in-vidisha' },
+              { label: 'Coaching in Vidisha', to: '/coaching-in-vidisha' },
+              { label: 'Pet Shops in Vidisha', to: '/pet-shops-in-vidisha' },
+              { label: 'Real Estate in Vidisha', to: '/real-estate-in-vidisha' },
+              { label: 'Lawyers in Vidisha', to: '/lawyers-in-vidisha' },
               { label: 'Mobile Shops', to: '/mobile-shops-in-vidisha' },
               { label: 'Grocery Shops', to: '/grocery-shops-in-vidisha' },
               { label: 'Medical Stores', to: '/medical-stores-in-vidisha' },
               { label: 'Clothing Shops', to: '/clothing-shops-in-vidisha' },
               { label: 'Electronics Shops', to: '/electronics-shops-in-vidisha' },
               { label: 'Furniture Shops', to: '/furniture-shops-in-vidisha' },
-              { label: 'Restaurants & Cafes', to: '/restaurants-in-vidisha' },
-              { label: 'Doctors & Clinics', to: '/doctors-in-vidisha' },
-              { label: 'Hospitals', to: '/hospitals-in-vidisha' },
-              { label: 'Coaching Institutes', to: '/coaching-in-vidisha' },
-              { label: 'Gyms & Fitness', to: '/gyms-in-vidisha' },
-              { label: 'Pet Shops', to: '/pet-shops-in-vidisha' },
               { label: 'Repair Services', to: '/repair-services-in-vidisha' },
-              { label: 'Hotels & Lodges', to: '/hotels-in-vidisha' },
             ].map((item) => (
               <Link
                 key={item.to}
