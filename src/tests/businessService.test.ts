@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { BusinessService } from '../services/businessService';
+import {
+  BusinessService,
+  sortBusinessesByPlan,
+  resetPageShuffleSeed,
+} from '../services/businessService';
 import { ApplicationService } from '../services/applicationService';
 import { StorageService } from '../services/storageService';
 import { Business, PACKAGE_PHOTO_LIMITS, PACKAGE_PRICING } from '../types';
@@ -250,5 +254,119 @@ describe('Business Directory Queries & Application Submissions', () => {
     });
     expect(appRes.success).toBe(true);
     expect(appRes.application?.requestedDurationMonths).toBe(6);
+  });
+
+  it('sorts public listings strictly Priority -> Complete -> Basic and never mixes Priority/Complete into Basic rotation', async () => {
+    const makeTestBiz = (
+      id: string,
+      name: string,
+      packageId: Business['packageId'],
+      categoryId = 'cat-restaurants',
+      locality = 'Station Road'
+    ): Business => ({
+      id,
+      name,
+      slug: id,
+      categoryId,
+      categoryName: 'Restaurants and Cafes',
+      categorySlug: 'restaurants-and-cafes',
+      description: 'Test business',
+      phone: '9826012345',
+      whatsapp: '9826012345',
+      address: `${locality}, Vidisha`,
+      locality,
+      gallery: [],
+      services: ['Service'],
+      priceRange: '₹₹',
+      approvalStatus: 'approved',
+      paymentStatus: 'paid',
+      isPublished: true,
+      packageId,
+      isTop10: packageId === 'priority',
+      isSponsored: packageId === 'priority',
+      viewCount: 0,
+      clickCount: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+
+    const mixedInput: Business[] = [
+      makeTestBiz('b-basic-1', 'Basic Zeta', 'basic'),
+      makeTestBiz('b-complete-2', 'Complete Beta', 'complete'),
+      makeTestBiz('b-basic-2', 'Basic Alpha', 'basic'),
+      makeTestBiz('b-priority-2', 'Priority Omega', 'priority'),
+      makeTestBiz('b-basic-3', 'Basic Gamma', 'basic'),
+      makeTestBiz('b-complete-1', 'Complete Alpha', 'complete'),
+      makeTestBiz('b-priority-1', 'Priority Alpha', 'priority'),
+      makeTestBiz('b-basic-4', 'Basic Delta', 'basic'),
+      makeTestBiz('b-basic-5', 'Basic Epsilon', 'basic'),
+    ];
+
+    const basicOrders = new Set<string>();
+
+    for (const seed of [101, 202, 303, 404, 505, 606, 707, 808]) {
+      const sorted = sortBusinessesByPlan(mixedInput, seed);
+      expect(sorted.map((b) => b.packageId)).toEqual([
+        'priority',
+        'priority',
+        'complete',
+        'complete',
+        'basic',
+        'basic',
+        'basic',
+        'basic',
+        'basic',
+      ]);
+
+      // Priority and Complete remain in fixed deterministic order and never rotate into Basic
+      expect(sorted.slice(0, 2).map((b) => b.id)).toEqual(['b-priority-1', 'b-priority-2']);
+      expect(sorted.slice(2, 4).map((b) => b.id)).toEqual(['b-complete-1', 'b-complete-2']);
+
+      basicOrders.add(sorted.slice(4).map((b) => b.id).join(','));
+    }
+
+    expect(basicOrders.size).toBeGreaterThan(1);
+  });
+
+  it('applies Priority -> Complete -> Basic (random on refresh) across All Businesses, category filters, and locality filters', async () => {
+    const assertTierOrder = (list: Business[]) => {
+      const tierRank = (pkg: string) =>
+        pkg === 'priority' ? 0 : pkg === 'complete' ? 1 : 2;
+      for (let i = 1; i < list.length; i++) {
+        expect(tierRank(list[i].packageId)).toBeGreaterThanOrEqual(
+          tierRank(list[i - 1].packageId)
+        );
+      }
+    };
+
+    const observedBasicOrders = new Set<string>();
+
+    for (let i = 1; i <= 8; i++) {
+      resetPageShuffleSeed(i * 9973);
+
+      const allPublic = await BusinessService.getPublicBusinesses();
+      expect(allPublic.length).toBeGreaterThan(0);
+      assertTierOrder(allPublic);
+
+      const doctorsOnly = await BusinessService.getPublicBusinesses({
+        categoryId: 'cat-doctors',
+      });
+      expect(doctorsOnly.length).toBeGreaterThan(0);
+      assertTierOrder(doctorsOnly);
+
+      const stationRoadOnly = await BusinessService.getPublicBusinesses({
+        locality: 'Station Road',
+      });
+      expect(stationRoadOnly.length).toBeGreaterThan(0);
+      assertTierOrder(stationRoadOnly);
+
+      const basicInAll = allPublic
+        .filter((b) => b.packageId === 'basic')
+        .map((b) => b.id)
+        .join(',');
+      observedBasicOrders.add(basicInAll);
+    }
+
+    expect(observedBasicOrders.size).toBeGreaterThan(1);
   });
 });

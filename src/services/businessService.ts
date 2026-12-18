@@ -2,16 +2,107 @@ import { StorageService } from './storageService';
 import { Business, SearchFilters } from '../types';
 import { isBusinessPublished, localityMatches } from '../utils/seoHelpers';
 
+type PlanTier = 'priority' | 'complete' | 'basic';
+
+function getPlanTier(packageId?: string): PlanTier {
+  const normalized = (packageId || '').trim().toLowerCase();
+  if (normalized === 'priority') return 'priority';
+  if (normalized === 'complete') return 'complete';
+  return 'basic';
+}
+
+export function createShuffleSeed(): number {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return buf[0] >>> 0;
+  }
+  return Math.floor(Math.random() * 0xffffffff) >>> 0;
+}
+
+// Initialized once per page load so Basic listings shuffle randomly on every page refresh
+// while staying stable across in-page filter toggles and real-time snapshot updates.
+let pageShuffleSeed: number = createShuffleSeed();
+
+export function getPageShuffleSeed(): number {
+  return pageShuffleSeed;
+}
+
+export function resetPageShuffleSeed(nextSeed?: number): number {
+  pageShuffleSeed = typeof nextSeed === 'number' ? nextSeed >>> 0 : createShuffleSeed();
+  return pageShuffleSeed;
+}
+
+function hashBusinessForSeed(seed: number, businessKey: string): number {
+  let h = (0x811c9dc5 ^ (seed >>> 0)) >>> 0;
+  for (let i = 0; i < businessKey.length; i++) {
+    h ^= businessKey.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  // Murmur3 32-bit finalizer for full avalanche across sequential IDs and seeds
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+function compareByName(a: Business, b: Business): number {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+}
+
+/**
+ * Sorts public business listings in strict tier order:
+ * 1. Priority listings (deterministic order, always at the top)
+ * 2. Complete listings (deterministic order, after Priority)
+ * 3. Basic listings (randomly rotated per page load/refresh, never mixed with Priority/Complete)
+ */
+export function sortBusinessesByPlan(
+  businesses: Business[],
+  seed: number = pageShuffleSeed
+): Business[] {
+  const priority: Business[] = [];
+  const complete: Business[] = [];
+  const basic: Business[] = [];
+
+  for (const biz of businesses) {
+    const tier = getPlanTier(biz.packageId);
+    if (tier === 'priority') {
+      priority.push(biz);
+    } else if (tier === 'complete') {
+      complete.push(biz);
+    } else {
+      basic.push(biz);
+    }
+  }
+
+  priority.sort(compareByName);
+  complete.sort(compareByName);
+
+  const activeSeed = seed >>> 0;
+  const shuffledBasic = basic
+    .map((biz) => ({
+      biz,
+      rank: hashBusinessForSeed(activeSeed, biz.id || biz.slug || biz.name),
+    }))
+    .sort((a, b) => a.rank - b.rank || a.biz.id.localeCompare(b.biz.id))
+    .map((entry) => entry.biz);
+
+  return [...priority, ...complete, ...shuffledBasic];
+}
+
 export const BusinessService = {
   /**
    * Get all businesses for public display.
-   * Strictly filters to only approved, paid, published, and unexpired businesses.
+   * Strictly filters to only approved, paid, published, and unexpired businesses,
+   * and sorts them by plan tier: Priority -> Complete -> Basic (random rotation on refresh).
    */
   async getPublicBusinesses(filters: SearchFilters = {}): Promise<Business[]> {
     const all = await StorageService.getBusinesses({ onlyApproved: true });
     const now = new Date();
 
-    return all.filter((biz) => {
+    const filtered = all.filter((biz) => {
       if (biz.listingExpiresAt && new Date(biz.listingExpiresAt) < now) {
         biz.paymentStatus = 'expired';
       }
@@ -55,6 +146,8 @@ export const BusinessService = {
 
       return true;
     });
+
+    return sortBusinessesByPlan(filtered);
   },
 
   /**
