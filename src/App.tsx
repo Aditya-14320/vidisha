@@ -63,6 +63,7 @@ export const App: React.FC = () => {
           <Route path="hospitals-in-vidisha" element={<SEOCategoryPage categoryKey="hospitals" />} />
           <Route path="coaching-in-vidisha" element={<SEOCategoryPage categoryKey="coaching" />} />
           <Route path="gyms-in-vidisha" element={<SEOCategoryPage categoryKey="gyms" />} />
+          <Route path="pet-shops-in-vidisha" element={<SEOCategoryPage categoryKey="petShops" />} />
           <Route path="repair-services-in-vidisha" element={<SEOCategoryPage categoryKey="repairServices" />} />
           <Route path="business/:slug" element={<BusinessDetailPage />} />
           <Route path="search" element={<SearchPage />} />

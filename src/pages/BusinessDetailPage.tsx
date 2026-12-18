@@ -16,11 +16,16 @@ import {
   Star,
   Navigation,
   Maximize2,
-  X
+  X,
+  ArrowRight,
+  Compass,
+  Grid
 } from 'lucide-react';
-import { Business, Offer } from '../types';
+import { Business, Category, Offer } from '../types';
 import { BusinessService } from '../services/businessService';
+import { CategoryService } from '../services/categoryService';
 import { OfferService } from '../services/offerService';
+import { BusinessCard } from '../components/business/BusinessCard';
 import { ReportModal } from '../components/business/ReportModal';
 import { OfferCard } from '../components/business/OfferCard';
 import { SEOHead } from '../components/seo/SEOHead';
@@ -28,6 +33,7 @@ import { buildLocalBusinessSchema } from '../utils/schemaGenerator';
 import { getOptimizedImageUrl, getResponsiveSrcSet } from '../utils/imageOptimizer';
 import {
   isBusinessPublished,
+  localityMatches,
   getBusinessCanonicalPath,
   getCategoryCanonicalPath,
   getLocalityCanonicalPath
@@ -37,6 +43,9 @@ export const BusinessDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [business, setBusiness] = useState<Business | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [similarBusinesses, setSimilarBusinesses] = useState<Business[]>([]);
+  const [nearbyBusinesses, setNearbyBusinesses] = useState<Business[]>([]);
+  const [relatedCategories, setRelatedCategories] = useState<Category[]>([]);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -57,8 +66,39 @@ export const BusinessDetailPage: React.FC = () => {
           setBusiness(biz);
           setSelectedPhoto(biz.coverImageUrl || biz.gallery[0] || null);
           BusinessService.recordInteraction(biz.id, 'view').catch(console.warn);
-          const bizOffers = await OfferService.getOffersForBusiness(biz.id);
+          const [bizOffers, allPublic, allCategories] = await Promise.all([
+            OfferService.getOffersForBusiness(biz.id),
+            BusinessService.getPublicBusinesses(),
+            CategoryService.getPublicCategories(),
+          ]);
           setOffers(bizOffers);
+
+          const similar = allPublic
+            .filter((item) => item.id !== biz.id && item.categoryId === biz.categoryId)
+            .slice(0, 3);
+          setSimilarBusinesses(similar);
+
+          const similarIds = new Set(similar.map((item) => item.id));
+          const sameLocality = allPublic.filter(
+            (item) => item.id !== biz.id && localityMatches(item.locality, biz.locality)
+          );
+          const distinctNearby = [
+            ...sameLocality.filter((item) => !similarIds.has(item.id)),
+            ...sameLocality.filter((item) => similarIds.has(item.id)),
+          ].slice(0, 3);
+          setNearbyBusinesses(distinctNearby);
+
+          const activeCategoryIds = new Set(allPublic.map((item) => item.categoryId));
+          const relatedCats = allCategories
+            .filter((cat) => cat.id !== biz.categoryId && cat.isActive !== false && activeCategoryIds.has(cat.id))
+            .slice(0, 8);
+          setRelatedCategories(
+            relatedCats.length > 0
+              ? relatedCats
+              : allCategories.filter((cat) => cat.id !== biz.categoryId && cat.isActive !== false).slice(0, 6)
+          );
+        } else {
+          setBusiness(null);
         }
       } catch (err) {
         console.error('Failed to load business profile', err);
@@ -134,12 +174,15 @@ export const BusinessDetailPage: React.FC = () => {
   });
   const localityPath = business.locality ? getLocalityCanonicalPath(business.locality) : '/localities';
 
+  const cleanDescSnippet = business.description
+    ? business.description.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 145)
+    : '';
   const seoTitle =
     business.seoTitle?.trim() ||
     `${business.name} – ${business.categoryName} in ${business.locality || 'Vidisha'} | Vidisha City`;
   const seoDescription =
     business.seoDescription?.trim() ||
-    `${business.name} in ${business.locality || 'Vidisha'}, Madhya Pradesh. ${business.description ? business.description.slice(0, 145) : ''} View address, hours, products, and contact details.`;
+    `${business.name} in ${business.locality || 'Vidisha'}, Madhya Pradesh. ${cleanDescSnippet} View address, hours, products, and contact details.`;
 
   const breadcrumbItems = [
     { name: 'Home', url: '/' },
@@ -468,7 +511,9 @@ export const BusinessDetailPage: React.FC = () => {
               <div className="flex justify-between items-center py-1.5 border-b border-[#24242c]">
                 <span className="text-[#a1a1aa] text-xs font-medium">Opening Hours</span>
                 <span className="font-semibold text-xs text-white">
-                  {typeof business.openingHours === 'string' ? business.openingHours : '09:00 AM – 08:30 PM'}
+                  {typeof business.openingHours === 'string' && business.openingHours.trim()
+                    ? business.openingHours
+                    : 'Contact for timings'}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1.5">
@@ -561,6 +606,148 @@ export const BusinessDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Related Business Discovery Section */}
+      <section className="mt-12 space-y-10" aria-label="Related business discovery in Vidisha">
+        {/* Similar Businesses in Same Category */}
+        <div className="bg-[#141417] rounded-3xl p-6 sm:p-8 border border-[#26262e] shadow-md">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-[#24242c]">
+            <div>
+              <h2 className="font-serif text-xl font-bold text-white">
+                Similar {business.categoryName} in Vidisha
+              </h2>
+              <p className="text-xs text-[#a1a1aa] font-light mt-0.5">
+                Compare other verified {business.categoryName.toLowerCase()} listed on Vidisha City.
+              </p>
+            </div>
+            <Link
+              to={categoryPath}
+              className="text-xs font-bold text-gold-400 hover:text-gold-300 inline-flex items-center space-x-1 shrink-0"
+            >
+              <span>All {business.categoryName}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {similarBusinesses.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {similarBusinesses.map((item) => (
+                <BusinessCard key={item.id} business={item} />
+              ))}
+            </div>
+          ) : (
+            <div className="p-5 rounded-2xl bg-[#1a1a22] border border-[#2a2a34] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-xs text-[#d4d4d8] font-light">
+                Explore the full {business.categoryName.toLowerCase()} guide for Vidisha, or browse nearby options across the city.
+              </p>
+              <Link
+                to={categoryPath}
+                className="px-4 py-2 rounded-full bg-gold-500 hover:bg-gold-400 text-dark-950 font-bold text-xs shrink-0 text-center transition-colors"
+              >
+                Explore {business.categoryName}
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Nearby Businesses in Same Locality */}
+        {business.locality && (
+          <div className="bg-[#141417] rounded-3xl p-6 sm:p-8 border border-[#26262e] shadow-md">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-[#24242c]">
+              <div>
+                <h2 className="font-serif text-xl font-bold text-white">
+                  Nearby Businesses in {business.locality}
+                </h2>
+                <p className="text-xs text-[#a1a1aa] font-light mt-0.5">
+                  Other verified shops and services operating around {business.locality}, Vidisha.
+                </p>
+              </div>
+              <Link
+                to={localityPath}
+                className="text-xs font-bold text-gold-400 hover:text-gold-300 inline-flex items-center space-x-1 shrink-0"
+              >
+                <span>All in {business.locality}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {nearbyBusinesses.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {nearbyBusinesses.map((item) => (
+                  <BusinessCard key={item.id} business={item} />
+                ))}
+              </div>
+            ) : (
+              <div className="p-5 rounded-2xl bg-[#1a1a22] border border-[#2a2a34] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <p className="text-xs text-[#d4d4d8] font-light">
+                  Discover local market information, landmarks, and businesses in {business.locality}, Vidisha.
+                </p>
+                <Link
+                  to={localityPath}
+                  className="px-4 py-2 rounded-full bg-[#24242e] hover:bg-gold-500 hover:text-dark-950 text-gold-400 font-bold text-xs shrink-0 text-center border border-gold-500/30 transition-colors"
+                >
+                  Visit {business.locality} Guide
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Related Categories & Explore More in Vidisha */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-[#141417] rounded-3xl p-6 border border-[#26262e] shadow-md">
+            <h2 className="font-serif text-lg font-bold text-white mb-3 flex items-center space-x-2">
+              <Grid className="w-4 h-4 text-gold-400" />
+              <span>Related Categories in Vidisha</span>
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {relatedCategories.map((cat) => (
+                <Link
+                  key={cat.id}
+                  to={getCategoryCanonicalPath(cat)}
+                  className="px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#d4d4d8] border border-[#2e2e3a] transition-all"
+                >
+                  {cat.name}
+                </Link>
+              ))}
+              <Link
+                to="/categories"
+                className="px-3.5 py-2 rounded-xl bg-[#1a1a22] text-gold-400 hover:underline text-xs font-semibold border border-[#2e2e3a]"
+              >
+                All Categories →
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-[#141417] rounded-3xl p-6 border border-[#26262e] shadow-md">
+            <h2 className="font-serif text-lg font-bold text-white mb-3 flex items-center space-x-2">
+              <Compass className="w-4 h-4 text-gold-400" />
+              <span>Explore More Businesses in Vidisha</span>
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+                { label: 'Restaurants in Vidisha', url: '/restaurants-in-vidisha' },
+                { label: 'Hotels in Vidisha', url: '/hotels-in-vidisha' },
+                { label: 'Doctors in Vidisha', url: '/doctors-in-vidisha' },
+                { label: 'Hospitals in Vidisha', url: '/hospitals-in-vidisha' },
+                { label: 'Coaching in Vidisha', url: '/coaching-in-vidisha' },
+                { label: 'Gyms in Vidisha', url: '/gyms-in-vidisha' },
+                { label: 'Pet Shops in Vidisha', url: '/pet-shops-in-vidisha' },
+                { label: 'Browse Localities', url: '/localities' },
+              ].map((item) => (
+                <Link
+                  key={item.url}
+                  to={item.url}
+                  className="px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#d4d4d8] border border-[#2e2e3a] transition-all"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Fullscreen High-Resolution Lightbox Modal */}
       {lightboxOpen && (

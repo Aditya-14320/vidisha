@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { SITE_URL, buildBreadcrumbSchema } from '../../utils/schemaGenerator';
+import { SITE_URL, buildBreadcrumbSchema, buildGraphSchema } from '../../utils/schemaGenerator';
 
 export interface BreadcrumbItem {
   name: string;
@@ -131,18 +131,37 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       }
     }
 
-    // 8. Structured Data JSON-LD
-    if (structuredData) {
-      setJsonLdScript('seo-structured-data', structuredData);
+    // 8. Structured Data & Breadcrumbs JSON-LD (unified & deduplicated against prerender + site schema)
+    removeElement('#seo-prerender-data');
+    removeElement('#seo-breadcrumbs');
+
+    const breadcrumbSchema =
+      breadcrumbs && breadcrumbs.length > 0 ? buildBreadcrumbSchema(breadcrumbs) : null;
+
+    const normalizedStructured = Array.isArray(structuredData)
+      ? buildGraphSchema(...structuredData)
+      : structuredData;
+
+    const isSiteGraph =
+      normalizedStructured &&
+      Array.isArray(normalizedStructured['@graph']) &&
+      normalizedStructured['@graph'].some((item: any) => item?.['@id'] === `${SITE_URL}/#website`);
+
+    if (isSiteGraph) {
+      setJsonLdScript('seo-site-schema', normalizedStructured);
+      if (breadcrumbSchema) {
+        setJsonLdScript('seo-structured-data', breadcrumbSchema);
+      } else {
+        removeElement('#seo-structured-data');
+      }
+    } else if (normalizedStructured && breadcrumbSchema) {
+      setJsonLdScript('seo-structured-data', buildGraphSchema(normalizedStructured, breadcrumbSchema));
+    } else if (normalizedStructured) {
+      setJsonLdScript('seo-structured-data', normalizedStructured);
+    } else if (breadcrumbSchema) {
+      setJsonLdScript('seo-structured-data', breadcrumbSchema);
     } else {
       removeElement('#seo-structured-data');
-    }
-
-    // 9. Breadcrumbs JSON-LD
-    if (breadcrumbs && breadcrumbs.length > 0) {
-      setJsonLdScript('seo-breadcrumbs', buildBreadcrumbSchema(breadcrumbs));
-    } else {
-      removeElement('#seo-breadcrumbs');
     }
   }, [title, description, canonical, ogType, ogImage, twitterCard, structuredData, breadcrumbs, noIndex]);
 

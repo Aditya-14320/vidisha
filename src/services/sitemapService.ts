@@ -24,6 +24,26 @@ export interface SitemapUrlEntry {
   priority: number;
 }
 
+const STATIC_PAGE_LASTMOD = '2026-12-18';
+
+function toIsoDate(value?: string): string | undefined {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return parsed.toISOString().split('T')[0];
+}
+
+function getLatestDate(values: Array<string | undefined>, fallback: string): string {
+  let latest = '';
+  for (const val of values) {
+    const iso = toIsoDate(val);
+    if (iso && iso > latest) {
+      latest = iso;
+    }
+  }
+  return latest || fallback;
+}
+
 export const SitemapService = {
   /**
    * Generates a complete array of valid, non-empty, published sitemap URL entries.
@@ -46,35 +66,43 @@ export const SitemapService = {
     };
 
     const publishedBusinesses = businesses.filter((b) => isBusinessPublished(b, now));
+    const latestSiteDate = getLatestDate(
+      publishedBusinesses.map((b) => b.updatedAt || b.lastVerifiedAt || b.createdAt),
+      STATIC_PAGE_LASTMOD
+    );
 
     // 1. Core Homepage & Discovery Hubs
     addUrl({
       loc: `${SITE_URL}/`,
-      lastmod: today,
+      lastmod: latestSiteDate,
       changefreq: 'daily',
       priority: 1.0,
     });
 
     addUrl({
       loc: `${SITE_URL}/categories`,
-      lastmod: today,
+      lastmod: latestSiteDate,
       changefreq: 'weekly',
       priority: 0.8,
     });
 
     addUrl({
       loc: `${SITE_URL}/localities`,
-      lastmod: today,
+      lastmod: latestSiteDate,
       changefreq: 'weekly',
       priority: 0.8,
     });
 
     // 2. High-Intent Category SEO Landing Pages (only if at least 1 published business matches)
     Object.values(SEO_CATEGORY_PAGES).forEach((page) => {
-      if (publishedBusinesses.some((biz) => businessMatchesSEOPage(page, biz))) {
+      const matched = publishedBusinesses.filter((biz) => businessMatchesSEOPage(page, biz));
+      if (matched.length > 0) {
         addUrl({
           loc: `${SITE_URL}${page.path}`,
-          lastmod: today,
+          lastmod: getLatestDate(
+            matched.map((b) => b.updatedAt || b.lastVerifiedAt || b.createdAt),
+            latestSiteDate
+          ),
           changefreq: 'daily',
           priority: 0.9,
         });
@@ -85,11 +113,14 @@ export const SitemapService = {
     categories
       .filter((c) => c && c.isActive !== false && c.slug)
       .forEach((cat) => {
-        const hasBusinesses = publishedBusinesses.some((b) => b.categoryId === cat.id);
-        if (hasBusinesses) {
+        const matched = publishedBusinesses.filter((b) => b.categoryId === cat.id);
+        if (matched.length > 0) {
           addUrl({
             loc: `${SITE_URL}${getCategoryCanonicalPath(cat)}`,
-            lastmod: today,
+            lastmod: getLatestDate(
+              [cat.updatedAt, ...matched.map((b) => b.updatedAt || b.lastVerifiedAt || b.createdAt)],
+              latestSiteDate
+            ),
             changefreq: 'weekly',
             priority: 0.8,
           });
@@ -99,13 +130,16 @@ export const SitemapService = {
     // 4. Locality SEO Pages (only non-empty localities with >= 1 published business)
     const activeLocalities = localities.filter((l) => l && l.isActive !== false);
     activeLocalities.forEach((loc) => {
-      const hasBusinesses = publishedBusinesses.some(
+      const matched = publishedBusinesses.filter(
         (b) => localityMatches(b.locality, loc.name) || localityMatches(b.locality, loc.slug)
       );
-      if (hasBusinesses) {
+      if (matched.length > 0) {
         addUrl({
           loc: `${SITE_URL}${getLocalityCanonicalPath(loc.slug || loc.name)}`,
-          lastmod: today,
+          lastmod: getLatestDate(
+            [loc.updatedAt, ...matched.map((b) => b.updatedAt || b.lastVerifiedAt || b.createdAt)],
+            latestSiteDate
+          ),
           changefreq: 'weekly',
           priority: 0.8,
         });
@@ -113,27 +147,27 @@ export const SitemapService = {
     });
 
     // 5. Special Discovery & Transactional Pages
-    addUrl({ loc: `${SITE_URL}/offers`, lastmod: today, changefreq: 'daily', priority: 0.8 });
-    addUrl({ loc: `${SITE_URL}/list-your-business`, lastmod: today, changefreq: 'monthly', priority: 0.7 });
-    addUrl({ loc: `${SITE_URL}/pricing`, lastmod: today, changefreq: 'monthly', priority: 0.7 });
-    addUrl({ loc: `${SITE_URL}/advertise`, lastmod: today, changefreq: 'monthly', priority: 0.7 });
+    addUrl({ loc: `${SITE_URL}/offers`, lastmod: latestSiteDate, changefreq: 'daily', priority: 0.8 });
+    addUrl({ loc: `${SITE_URL}/list-your-business`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.7 });
+    addUrl({ loc: `${SITE_URL}/pricing`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.7 });
+    addUrl({ loc: `${SITE_URL}/advertise`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.7 });
 
     // 6. Strictly Published & Publicly Accessible Business Profiles
     publishedBusinesses.forEach((b) => {
       const bizPath = getBusinessCanonicalPath(b);
       addUrl({
         loc: `${SITE_URL}${bizPath}`,
-        lastmod: b.updatedAt ? b.updatedAt.split('T')[0] : today,
+        lastmod: toIsoDate(b.updatedAt || b.lastVerifiedAt || b.createdAt) || today,
         changefreq: 'weekly',
         priority: 0.8,
       });
     });
 
     // 7. Policy & Information Pages
-    addUrl({ loc: `${SITE_URL}/contact`, lastmod: today, changefreq: 'monthly', priority: 0.4 });
-    addUrl({ loc: `${SITE_URL}/listing-policy`, lastmod: today, changefreq: 'monthly', priority: 0.4 });
-    addUrl({ loc: `${SITE_URL}/privacy`, lastmod: today, changefreq: 'monthly', priority: 0.3 });
-    addUrl({ loc: `${SITE_URL}/terms`, lastmod: today, changefreq: 'monthly', priority: 0.3 });
+    addUrl({ loc: `${SITE_URL}/contact`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.4 });
+    addUrl({ loc: `${SITE_URL}/listing-policy`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.4 });
+    addUrl({ loc: `${SITE_URL}/privacy`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.3 });
+    addUrl({ loc: `${SITE_URL}/terms`, lastmod: STATIC_PAGE_LASTMOD, changefreq: 'monthly', priority: 0.3 });
 
     return urls;
   },

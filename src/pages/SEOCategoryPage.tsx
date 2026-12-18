@@ -21,8 +21,13 @@ import { BusinessCard } from '../components/business/BusinessCard';
 import { BusinessCardSkeleton } from '../components/common/SkeletonCard';
 import { DynamicIcon } from '../components/common/DynamicIcon';
 import { SEOHead } from '../components/seo/SEOHead';
-import { buildItemListSchema, buildFAQSchema } from '../utils/schemaGenerator';
-import { localityMatches, getLocalityCanonicalPath, businessMatchesSEOPage } from '../utils/seoHelpers';
+import { buildItemListSchema, buildFAQSchema, buildGraphSchema } from '../utils/schemaGenerator';
+import {
+  localityMatches,
+  getLocalityCanonicalPath,
+  getCategoryCanonicalPath,
+  businessMatchesSEOPage
+} from '../utils/seoHelpers';
 
 interface SEOCategoryPageProps {
   categoryKey: string;
@@ -33,6 +38,7 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [liveCategory, setLiveCategory] = useState<Category | null>(null);
+  const [relatedCategories, setRelatedCategories] = useState<Category[]>([]);
   const [selectedLocality, setSelectedLocality] = useState<string>('all');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,6 +60,11 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
         const matchedCat =
           cats.find((c) => c.id === config.categoryId || c.slug === config.categorySlug) || null;
         setLiveCategory(matchedCat);
+        setRelatedCategories(
+          cats
+            .filter((c) => c.id !== (matchedCat?.id || config.categoryId) && c.isActive !== false)
+            .slice(0, 6)
+        );
 
         const matchedBusinesses = allPublished.filter((biz) =>
           businessMatchesSEOPage(config, biz, matchedCat?.id)
@@ -108,10 +119,7 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
 
   const faqSchema = buildFAQSchema(config.faqs);
 
-  const combinedSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [itemListSchema, faqSchema],
-  };
+  const combinedSchema = buildGraphSchema(itemListSchema, faqSchema);
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] text-white">
@@ -384,21 +392,42 @@ export const SEOCategoryPage: React.FC<SEOCategoryPageProps> = ({ categoryKey })
         </section>
 
         {/* Internal Linking & Related Searches */}
-        <section className="p-6 sm:p-8 bg-[#101014] rounded-3xl border border-[#22222a]">
-          <h2 className="font-bold text-xs uppercase tracking-wider text-[#71717a] mb-4">
-            Related Vidisha Directories & Resources
-          </h2>
-          <div className="flex flex-wrap gap-2.5">
-            {config.relatedSearches.map((link) => (
-              <Link
-                key={link.url}
-                to={link.url}
-                className="px-4 py-2 rounded-xl bg-[#181820] hover:bg-gold-500 hover:text-dark-950 text-xs text-[#d4d4d8] font-semibold border border-[#2e2e3a] transition-all"
-              >
-                {link.label}
-              </Link>
-            ))}
+        <section className="p-6 sm:p-8 bg-[#101014] rounded-3xl border border-[#22222a] space-y-5">
+          <div>
+            <h2 className="font-bold text-xs uppercase tracking-wider text-[#71717a] mb-3">
+              Related Vidisha Directories & Resources
+            </h2>
+            <div className="flex flex-wrap gap-2.5">
+              {config.relatedSearches.map((link) => (
+                <Link
+                  key={link.url}
+                  to={link.url}
+                  className="px-4 py-2 rounded-xl bg-[#181820] hover:bg-gold-500 hover:text-dark-950 text-xs text-[#d4d4d8] font-semibold border border-[#2e2e3a] transition-all"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
           </div>
+
+          {relatedCategories.length > 0 && (
+            <div className="pt-4 border-t border-[#1e1e26]">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-[#71717a] mb-3">
+                Explore Other Categories in Vidisha
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {relatedCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={getCategoryCanonicalPath(cat)}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#16161d] hover:border-gold-500/50 hover:text-gold-400 text-xs text-[#a1a1aa] font-medium border border-[#26262e] transition-all"
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </div>

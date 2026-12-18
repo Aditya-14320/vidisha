@@ -12,7 +12,10 @@ import {
   buildLocalBusinessSchema,
   buildLocalityPageSchema,
   buildBreadcrumbSchema,
-  buildItemListSchema
+  buildItemListSchema,
+  buildGraphSchema,
+  getSchemaTypeForCategory,
+  parseOpeningHoursToSpecs
 } from '../utils/schemaGenerator';
 import { CORE_LOCALITIES, buildLocalityConfig } from '../data/localityData';
 import { SEO_CATEGORY_PAGES } from '../data/seoCategoryData';
@@ -166,6 +169,7 @@ describe('SEO Rules, Publishing, Sitemap, Localities & Schema', () => {
       '/hotels-in-vidisha',
       '/coaching-in-vidisha',
       '/gyms-in-vidisha',
+      '/pet-shops-in-vidisha',
     ];
 
     const allPages = Object.values(SEO_CATEGORY_PAGES);
@@ -185,6 +189,7 @@ describe('SEO Rules, Publishing, Sitemap, Localities & Schema', () => {
   it('helper utilities produce clean slugs, canonicals, and schema objects', () => {
     expect(toSlug('Gift Shops & Stationery')).toBe('gift-shops-and-stationery');
     expect(getCategoryCanonicalPath({ id: 'cat-restaurants', slug: 'restaurants-and-cafes' })).toBe('/restaurants-in-vidisha');
+    expect(getCategoryCanonicalPath({ id: 'cat-pet-shops', slug: 'pet-shops-and-services' })).toBe('/pet-shops-in-vidisha');
     expect(getCategoryCanonicalPath({ id: 'cat-custom', slug: 'custom-category' })).toBe('/category/custom-category');
 
     const locSchema = buildLocalityPageSchema('Station Road', '/locality/station-road', 'Desc', [
@@ -193,5 +198,65 @@ describe('SEO Rules, Publishing, Sitemap, Localities & Schema', () => {
     expect(locSchema['@graph']).toHaveLength(2);
     expect(buildBreadcrumbSchema([{ name: 'Home', url: '/' }]).itemListElement).toHaveLength(1);
     expect(buildItemListSchema('List', [{ name: 'Item', url: '/business/item' }]).itemListElement).toHaveLength(1);
+  });
+
+  it('maps categories to specific Schema.org types and parses verified openingHours cleanly', () => {
+    expect(getSchemaTypeForCategory('cat-restaurants', 'restaurants-and-cafes')).toBe('Restaurant');
+    expect(getSchemaTypeForCategory('cat-hotels', 'hotels-and-resorts')).toBe('Hotel');
+    expect(getSchemaTypeForCategory('cat-gyms', 'gyms-and-fitness')).toBe('ExerciseGym');
+    expect(getSchemaTypeForCategory('cat-pet-shops', 'pet-shops-and-services')).toBe('PetStore');
+    expect(getSchemaTypeForCategory('cat-clothing', 'clothing-and-fashion')).toBe('ClothingStore');
+    expect(getSchemaTypeForCategory('cat-gift-shops', 'gift-shops')).toBe('Store');
+    expect(getSchemaTypeForCategory('cat-real-estate', 'real-estate')).toBe('LocalBusiness');
+
+    const parsed = parseOpeningHoursToSpecs('09:00 AM - 08:30 PM', 'Sunday');
+    expect(parsed.openingHoursSpecification).toHaveLength(1);
+    expect(parsed.openingHoursSpecification![0].opens).toBe('09:00');
+    expect(parsed.openingHoursSpecification![0].closes).toBe('20:30');
+    expect(parsed.openingHoursSpecification![0].dayOfWeek).not.toContain('Sunday');
+    expect(parsed.openingHoursSpecification![0].dayOfWeek).toHaveLength(6);
+
+    const invalidParsed = parseOpeningHoursToSpecs('Contact for timings');
+    expect(invalidParsed.openingHours).toBeUndefined();
+    expect(invalidParsed.openingHoursSpecification).toBeUndefined();
+
+    const biz = makeBusiness({
+      categoryId: 'cat-pet-shops',
+      categorySlug: 'pet-shops-and-services',
+      openingHours: '09:00 AM - 08:30 PM',
+      weeklyOff: 'None',
+      coordinates: { lat: 0, lng: 0 },
+    });
+    const schema = buildLocalBusinessSchema(biz);
+    expect(schema['@type']).toBe('PetStore');
+    expect(schema.geo).toBeUndefined();
+    expect(schema.openingHours).toBeUndefined();
+    expect(schema.openingHoursSpecification[0].opens).toBe('09:00');
+    expect(schema.openingHoursSpecification[0].closes).toBe('20:30');
+    expect(schema.hasOfferCatalog.itemListElement.length).toBe(3);
+
+    const graph = buildGraphSchema(schema, schema, buildBreadcrumbSchema([{ name: 'Home', url: '/' }]));
+    expect(graph['@graph']).toHaveLength(2);
+    expect(graph['@graph'].every((n: any) => !('@context' in n))).toBe(true);
+  });
+
+  it('scripts/generate-seo.cjs produces identical schema types, sitemap exclusions, and deduplicated graphs', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const seoScript = require('../../scripts/generate-seo.cjs');
+    const biz = makeBusiness({
+      categoryId: 'cat-pet-shops',
+      categorySlug: 'pet-shops-and-services',
+      openingHours: '09:00 AM - 08:30 PM',
+    });
+    const tsSchema = buildLocalBusinessSchema(biz);
+    const cjsSchema = seoScript.buildLocalBusinessSchema(biz);
+    expect(cjsSchema['@type']).toBe(tsSchema['@type']);
+    expect(cjsSchema.openingHoursSpecification).toEqual(tsSchema.openingHoursSpecification);
+    expect(cjsSchema.address).toEqual(tsSchema.address);
+
+    const scriptPaths = seoScript.SEO_LANDING_PAGES.map((p: any) => p.path);
+    Object.values(SEO_CATEGORY_PAGES).forEach((p) => {
+      expect(scriptPaths).toContain(p.path);
+    });
   });
 });

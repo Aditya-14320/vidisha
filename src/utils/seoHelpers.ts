@@ -80,6 +80,7 @@ export const CATEGORY_TO_CANONICAL_SEO_PATH: Record<string, string> = {
   'cat-electronics': '/electronics-shops-in-vidisha',
   'cat-furniture': '/furniture-shops-in-vidisha',
   'cat-grocery': '/grocery-shops-in-vidisha',
+  'cat-pet-shops': '/pet-shops-in-vidisha',
 };
 
 /**

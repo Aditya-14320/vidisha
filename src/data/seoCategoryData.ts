@@ -106,7 +106,7 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categorySlug: 'electronics-and-mobiles',
     categoryName: 'Mobile Shops',
     matchCategoryIds: ['cat-electronics', 'cat-mobiles'],
-    matchKeywords: ['mobile', 'smartphone', 'iphone', 'phone', 'telecom', 'sim', 'accessories', 'charger', 'earphone'],
+    matchKeywords: ['mobile', 'smartphone', 'iphone', 'telecom', 'mobile accessories', 'mobile repair', 'phone repair'],
     iconName: 'Smartphone',
     title: 'Mobile Shops in Vidisha – Smartphones, Accessories & Repair | Vidisha City',
     metaDescription:
@@ -370,7 +370,7 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
     categorySlug: 'electronics-and-mobiles',
     categoryName: 'Electronics and Mobiles',
     matchCategoryIds: ['cat-electronics'],
-    matchKeywords: ['electronics', 'tv', 'fridge', 'refrigerator', 'washing machine', 'ac', 'cooler', 'laptop', 'inverter', 'battery', 'mobile'],
+    matchKeywords: ['electronics', 'led tv', 'refrigerator', 'washing machine', 'air conditioner', 'laptop', 'inverter'],
     iconName: 'Tv',
     title: 'Electronics Shops in Vidisha – Appliances, TVs, Laptops & Inverters | Vidisha City',
     metaDescription:
@@ -934,6 +934,72 @@ export const SEO_CATEGORY_PAGES: Record<string, SEOCategoryConfig> = {
       { label: 'Furniture Shops in Vidisha', url: '/furniture-shops-in-vidisha' },
       { label: 'Khariphatak Businesses', url: '/locality/khariphatak' },
       { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+    ],
+  },
+
+  petShops: {
+    key: 'petShops',
+    path: '/pet-shops-in-vidisha',
+    categoryId: 'cat-pet-shops',
+    categorySlug: 'pet-shops-and-services',
+    categoryName: 'Pet Shops and Services',
+    matchCategoryIds: ['cat-pet-shops'],
+    matchKeywords: ['pet', 'pet shop', 'dog food', 'cat food', 'aquarium', 'puppy', 'pet accessories', 'pet care'],
+    iconName: 'PawPrint',
+    title: 'Pet Shops in Vidisha – Pet Food, Accessories & Aquarium Supplies | Vidisha City',
+    metaDescription:
+      'Find verified pet shops in Vidisha, MP. Explore dog food, cat food, pet accessories, aquarium supplies, grooming essentials, and pet care stores with phone numbers.',
+    h1: 'Pet Shops & Pet Care Stores in Vidisha, Madhya Pradesh',
+    subtitle:
+      'Verified pet food outlets, dog and cat accessories, aquarium supplies, and pet care stores across Vidisha.',
+    breadcrumbs: [
+      { name: 'Home', url: '/' },
+      { name: 'Categories', url: '/categories' },
+      { name: 'Pet Shops in Vidisha', url: '/pet-shops-in-vidisha' },
+    ],
+    localities: ['Station Road', 'Civil Lines', 'Durga Nagar', 'Madhavganj', 'Tilak Chowk', 'Khariphatak', 'Bada Bazar'],
+    editorialGuide: {
+      overview:
+        'Pet parents in Vidisha can source nutritious dog and cat food, grooming shampoos, collars, toys, and aquarium essentials directly from local pet shops. Every listed store on Vidisha City provides verified contact numbers, store address, and opening hours.',
+      highlights: [
+        {
+          title: 'Nutritious Pet Food & Treats',
+          description:
+            'Find puppy, adult dog, and cat nutrition brands, calcium supplements, and healthy pet treats locally in Vidisha.',
+        },
+        {
+          title: 'Collars, Beds & Toys',
+          description:
+            'Browse leashes, harnesses, grooming brushes, feeding bowls, pet beds, and everyday comfort accessories.',
+        },
+        {
+          title: 'Aquarium & Bird Care Supplies',
+          description:
+            'Source fish food, aquarium filters, water conditioners, and bird seed mixes with guidance from local shopkeepers.',
+        },
+      ],
+      localitiesAdvice:
+        'Pet stores serve residential neighborhoods including Puranpura, Durga Nagar, Civil Lines, and Station Road with convenient pickup and local inquiry.',
+      bookingAdvice:
+        'Call or message the pet shop on WhatsApp beforehand to confirm availability of specific breed diets or aquarium equipment.',
+    },
+    faqs: [
+      {
+        question: 'Where can I buy dog food and pet accessories in Vidisha?',
+        answer:
+          'Verified pet shops listed on Vidisha City stock dog food, cat food, collars, toys, and grooming products across Vidisha.',
+      },
+      {
+        question: 'Do pet shops in Vidisha carry aquarium and fish supplies?',
+        answer:
+          'Yes, local pet and aquarium stores carry fish food, filters, tanks, and care accessories; call the listed store directly to check stock.',
+      },
+    ],
+    relatedSearches: [
+      { label: 'All Shops in Vidisha', url: '/shops-in-vidisha' },
+      { label: 'Grocery Shops in Vidisha', url: '/grocery-shops-in-vidisha' },
+      { label: 'Station Road Businesses', url: '/locality/station-road' },
+      { label: 'Browse by Locality', url: '/localities' },
     ],
   },
 };

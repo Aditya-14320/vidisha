@@ -1,0 +1,79 @@
+name: Automated SEO Build, Sitemap & Deploy
+
+on:
+  # Triggered automatically by Firebase Cloud Function when a business is approved, published, updated, or removed
+  repository_dispatch:
+    types: [seo-refresh]
+
+  # Periodic rebuild every 6 hours to exclude newly expired listings and refresh SEO snapshots
+  schedule:
+    - cron: '0 */6 * * *'
+
+  # Standard deployment when code is pushed to main
+  push:
+    branches:
+      - main
+
+  # Manual trigger from GitHub Actions tab
+  workflow_dispatch:
+
+# Coalesce rapid successive admin edits into a single latest build
+concurrency:
+  group: vidisha-seo-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy-seo:
+    name: Rebuild Sitemap, Prerender HTML & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated test suite
+        run: npm test
+
+      - name: Build production bundle, sitemap.xml & prerendered HTML
+        env:
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || 'vidishahub-57555' }}
+          VITE_GOOGLE_SITE_VERIFICATION: ${{ vars.VITE_GOOGLE_SITE_VERIFICATION || '1uj3V43DXGK6AFCuyLmE1QuBtgxGrIZdH3Gs-ljkIN0' }}
+          VITE_CLOUDINARY_CLOUD_NAME: ${{ vars.VITE_CLOUDINARY_CLOUD_NAME || 'dmqyfhjbt' }}
+          VITE_CLOUDINARY_UPLOAD_PRESET: ${{ vars.VITE_CLOUDINARY_UPLOAD_PRESET || 'vidishacity' }}
+        run: npm run build
+
+      - name: Validate generated sitemap.xml & robots.txt
+        run: |
+          test -s dist/sitemap.xml
+          test -s dist/robots.txt
+          grep -q "<urlset" dist/sitemap.xml
+          grep -q "Sitemap: https://vidishacity.in/sitemap.xml" dist/robots.txt
+          echo "Generated sitemap URLs: $(grep -c '<url>' dist/sitemap.xml)"
+
+      - name: Deploy to Firebase Hosting (if configured)
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_VIDISHAHUB_57555 != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_VIDISHAHUB_57555 }}
+          channelId: live
+          projectId: vidishahub-57555
+
+      - name: Deploy to Netlify (if configured)
+        if: ${{ secrets.NETLIFY_AUTH_TOKEN != '' && secrets.NETLIFY_SITE_ID != '' }}
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx netlify-cli deploy --prod --dir=dist

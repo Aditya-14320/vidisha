@@ -1,0 +1,13 @@
+{
+  "name": "vidisha-city-functions",
+  "description": "Firebase Cloud Functions for automated Vidisha City SEO rebuild triggers and live XML sitemap",
+  "private": true,
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^5.1.1"
+  }
+}

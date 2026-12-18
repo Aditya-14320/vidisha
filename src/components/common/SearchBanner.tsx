@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Business, Category } from '../../types';
 import { StorageService } from '../../services/storageService';
-import { isBusinessPublished } from '../../utils/seoHelpers';
+import { isBusinessPublished, getCategoryCanonicalPath } from '../../utils/seoHelpers';
 
 interface SearchBannerProps {
   categories: Category[];
@@ -269,7 +269,7 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
               onClick={() => {
                 const matched = categories.find(c => c.id === item.categoryId || c.slug === item.categorySlug);
                 if (matched) {
-                  navigate(`/category/${matched.slug}`);
+                  navigate(getCategoryCanonicalPath(matched));
                 } else {
                   setQuery(item.label);
                   const params = new URLSearchParams({ q: item.label });

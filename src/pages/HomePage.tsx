@@ -372,6 +372,9 @@ export const HomePage: React.FC = () => {
               { label: 'Restaurants & Cafes', to: '/restaurants-in-vidisha' },
               { label: 'Doctors & Clinics', to: '/doctors-in-vidisha' },
               { label: 'Hospitals', to: '/hospitals-in-vidisha' },
+              { label: 'Coaching Institutes', to: '/coaching-in-vidisha' },
+              { label: 'Gyms & Fitness', to: '/gyms-in-vidisha' },
+              { label: 'Pet Shops', to: '/pet-shops-in-vidisha' },
               { label: 'Repair Services', to: '/repair-services-in-vidisha' },
               { label: 'Hotels & Lodges', to: '/hotels-in-vidisha' },
             ].map((item) => (
