@@ -8,7 +8,8 @@ import {
   LayoutGrid,
   ChevronDown,
   Plus,
-  Building2
+  Building2,
+  Check
 } from 'lucide-react';
 import { BRAND_NAME, BRAND_TAGLINE, Business, Category } from '../../types';
 import { StorageService } from '../../services/storageService';
@@ -22,6 +23,7 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedLocality, setSelectedLocality] = useState('');
+  const [openDropdown, setOpenDropdown] = useState<'category' | 'locality' | null>(null);
   const [suggestions, setSuggestions] = useState<Business[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [allBusinesses, setAllBusinesses] = useState<Business[]>([]);
@@ -51,10 +53,21 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
         setShowSuggestions(false);
+        setOpenDropdown(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowSuggestions(false);
+        setOpenDropdown(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleQueryChange = (val: string) => {
@@ -82,12 +95,17 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setShowSuggestions(false);
+    setOpenDropdown(null);
     const params = new URLSearchParams();
     if (query.trim()) params.set('q', query.trim());
     if (selectedCategory) params.set('category', selectedCategory);
     if (selectedLocality) params.set('locality', selectedLocality);
     navigate(`/search?${params.toString()}`);
   };
+
+  const selectedCategoryLabel =
+    categories.find((c) => c.id === selectedCategory)?.name || 'All Categories';
+  const selectedLocalityLabel = selectedLocality || 'All Areas';
 
   const selectSuggestion = (biz: Business) => {
     setShowSuggestions(false);
@@ -116,26 +134,26 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
           className="absolute inset-0 w-full h-full object-cover object-[center_45%] pointer-events-none"
         />
 
-        {/* Refined deep-navy scrim for crisp readability without heavy gradients */}
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/92 via-navy-900/75 to-navy-900/35 pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-navy-950/60 to-transparent pointer-events-none" />
+        {/* High-contrast deep-navy scrim using valid Tailwind opacity steps so hero text is crisp and readable */}
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-900/80 to-navy-900/40 pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-navy-950/75 to-transparent pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14 sm:py-20 pb-20 sm:pb-24">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-gold-400/40 text-gold-300 text-[11px] font-semibold uppercase tracking-widest mb-4">
-              <Building2 className="w-3.5 h-3.5 text-gold-400" />
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-navy-950/60 backdrop-blur-sm border border-gold-400/50 text-gold-200 text-[11px] font-semibold uppercase tracking-widest mb-4">
+              <Building2 className="w-3.5 h-3.5 text-gold-300" />
               <span>{BRAND_NAME}</span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-[1.12]">
+            <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
               Discover Vidisha, Locally.
             </h1>
 
-            <p className="text-gold-300 text-sm sm:text-base font-semibold mt-3 tracking-wide">
+            <p className="text-gold-200 text-sm sm:text-base font-semibold mt-3 tracking-wide drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
               {BRAND_TAGLINE}
             </p>
 
-            <p className="text-ivory-100/90 text-sm sm:text-base max-w-xl mt-3 leading-relaxed">
+            <p className="text-white/95 text-sm sm:text-base max-w-xl mt-3 leading-relaxed font-normal drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
               Discover the best shops, restaurants, hotels, professionals and local services in Vidisha.
             </p>
 
@@ -174,7 +192,10 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
                 type="text"
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
-                onFocus={() => query.trim().length >= 2 && setShowSuggestions(true)}
+                onFocus={() => {
+                  setOpenDropdown(null);
+                  if (query.trim().length >= 2) setShowSuggestions(true);
+                }}
                 placeholder="Search business name, shop, service..."
                 aria-label="Search businesses by name"
                 className="w-full text-sm font-medium focus:outline-none placeholder-slate-400 bg-transparent text-navy-900"
@@ -195,42 +216,174 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
               )}
             </div>
 
-            {/* Category Selector */}
-            <div className="md:col-span-3 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 px-3 h-12">
-              <LayoutGrid className="w-4 h-4 text-gold-600 shrink-0 mr-2" />
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+            {/* Category Custom Scrollable Dropdown (opens cleanly below, never covers hero or search bar) */}
+            <div className="md:col-span-3 relative">
+              <button
+                type="button"
                 aria-label="Filter by category"
-                className="w-full text-sm font-medium focus:outline-none bg-transparent text-navy-900 appearance-none cursor-pointer pr-5 truncate h-full"
+                aria-haspopup="listbox"
+                aria-expanded={openDropdown === 'category'}
+                onClick={() => {
+                  setShowSuggestions(false);
+                  setOpenDropdown((prev) => (prev === 'category' ? null : 'category'));
+                }}
+                className={`w-full h-12 flex items-center justify-between bg-ivory-100 rounded-xl border px-3 transition-colors text-left ${
+                  openDropdown === 'category'
+                    ? 'border-navy-900 bg-white ring-1 ring-navy-900/10'
+                    : 'border-ivory-300 hover:border-navy-900/40'
+                }`}
               >
-                <option value="">All Categories</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 pointer-events-none" />
+                <span className="flex items-center min-w-0">
+                  <LayoutGrid className="w-4 h-4 text-gold-600 shrink-0 mr-2" />
+                  <span className="text-sm font-medium text-navy-900 truncate">
+                    {selectedCategoryLabel}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 ml-1.5 transition-transform duration-150 ${
+                    openDropdown === 'category' ? 'rotate-180 text-navy-900' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'category' && (
+                <div
+                  role="listbox"
+                  aria-label="Business categories"
+                  className="absolute left-0 top-full mt-2 w-full md:w-72 bg-white rounded-xl border border-ivory-300 shadow-luxury z-50 overflow-hidden"
+                >
+                  <div className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-ivory-100 border-b border-ivory-200">
+                    Select Category
+                  </div>
+                  <div className="max-h-60 overflow-y-auto overscroll-contain py-1">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedCategory === ''}
+                      onClick={() => {
+                        setSelectedCategory('');
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full px-3.5 py-2.5 text-sm text-left flex items-center justify-between transition-colors ${
+                        selectedCategory === ''
+                          ? 'bg-ivory-200/80 text-navy-900 font-semibold'
+                          : 'text-slate-700 hover:bg-ivory-100'
+                      }`}
+                    >
+                      <span>All Categories</span>
+                      {selectedCategory === '' && <Check className="w-4 h-4 text-gold-600 shrink-0" />}
+                    </button>
+                    {categories.map((c) => {
+                      const active = selectedCategory === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => {
+                            setSelectedCategory(c.id);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full px-3.5 py-2.5 text-sm text-left flex items-center justify-between transition-colors ${
+                            active
+                              ? 'bg-ivory-200/80 text-navy-900 font-semibold'
+                              : 'text-slate-700 hover:bg-ivory-100'
+                          }`}
+                        >
+                          <span className="truncate pr-2">{c.name}</span>
+                          {active && <Check className="w-4 h-4 text-gold-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Locality Selector */}
-            <div className="md:col-span-2 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 px-3 h-12">
-              <MapPin className="w-4 h-4 text-gold-600 shrink-0 mr-1.5" />
-              <select
-                value={selectedLocality}
-                onChange={(e) => setSelectedLocality(e.target.value)}
+            {/* Locality Custom Scrollable Dropdown (opens cleanly below, never covers hero or search bar) */}
+            <div className="md:col-span-2 relative">
+              <button
+                type="button"
                 aria-label="Filter by locality"
-                className="w-full text-sm font-medium focus:outline-none bg-transparent text-navy-900 appearance-none cursor-pointer pr-5 truncate h-full"
+                aria-haspopup="listbox"
+                aria-expanded={openDropdown === 'locality'}
+                onClick={() => {
+                  setShowSuggestions(false);
+                  setOpenDropdown((prev) => (prev === 'locality' ? null : 'locality'));
+                }}
+                className={`w-full h-12 flex items-center justify-between bg-ivory-100 rounded-xl border px-3 transition-colors text-left ${
+                  openDropdown === 'locality'
+                    ? 'border-navy-900 bg-white ring-1 ring-navy-900/10'
+                    : 'border-ivory-300 hover:border-navy-900/40'
+                }`}
               >
-                <option value="">All Areas</option>
-                {localitiesList.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 pointer-events-none" />
+                <span className="flex items-center min-w-0">
+                  <MapPin className="w-4 h-4 text-gold-600 shrink-0 mr-1.5" />
+                  <span className="text-sm font-medium text-navy-900 truncate">
+                    {selectedLocalityLabel}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 ml-1 transition-transform duration-150 ${
+                    openDropdown === 'locality' ? 'rotate-180 text-navy-900' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'locality' && (
+                <div
+                  role="listbox"
+                  aria-label="Vidisha localities"
+                  className="absolute left-0 md:left-auto md:right-0 top-full mt-2 w-full md:w-56 bg-white rounded-xl border border-ivory-300 shadow-luxury z-50 overflow-hidden"
+                >
+                  <div className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-ivory-100 border-b border-ivory-200">
+                    Select Locality
+                  </div>
+                  <div className="max-h-60 overflow-y-auto overscroll-contain py-1">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedLocality === ''}
+                      onClick={() => {
+                        setSelectedLocality('');
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full px-3.5 py-2.5 text-sm text-left flex items-center justify-between transition-colors ${
+                        selectedLocality === ''
+                          ? 'bg-ivory-200/80 text-navy-900 font-semibold'
+                          : 'text-slate-700 hover:bg-ivory-100'
+                      }`}
+                    >
+                      <span>All Areas</span>
+                      {selectedLocality === '' && <Check className="w-4 h-4 text-gold-600 shrink-0" />}
+                    </button>
+                    {localitiesList.map((loc) => {
+                      const active = selectedLocality === loc;
+                      return (
+                        <button
+                          key={loc}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => {
+                            setSelectedLocality(loc);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full px-3.5 py-2.5 text-sm text-left flex items-center justify-between transition-colors ${
+                            active
+                              ? 'bg-ivory-200/80 text-navy-900 font-semibold'
+                              : 'text-slate-700 hover:bg-ivory-100'
+                          }`}
+                        >
+                          <span className="truncate pr-2">{loc}</span>
+                          {active && <Check className="w-4 h-4 text-gold-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Search Button */}
