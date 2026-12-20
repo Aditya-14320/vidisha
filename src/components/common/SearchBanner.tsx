@@ -131,11 +131,11 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
           height={1067}
           fetchPriority="high"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-[center_45%] pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover object-[center_25%] pointer-events-none"
         />
 
-        {/* High-contrast deep-navy scrim using valid Tailwind opacity steps so hero text is crisp and readable */}
-        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-900/80 to-navy-900/40 pointer-events-none" />
+        {/* High-contrast deep-navy scrim keeping the Sanchi Stupa Torana visible on the right */}
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-900/80 to-navy-900/35 pointer-events-none" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-navy-950/75 to-transparent pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14 sm:py-20 pb-20 sm:pb-24">
@@ -179,14 +179,14 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
       </div>
 
       {/* 3. PROMINENT BUSINESS SEARCH BAR */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-14 relative z-20 mb-10 sm:mb-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-14 relative z-20 mb-10 sm:mb-14">
         <div
           ref={searchContainerRef}
           className="bg-white rounded-2xl border border-ivory-300 shadow-luxury p-3.5 sm:p-5 relative"
         >
           <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3">
             {/* Business Name Input */}
-            <div className="md:col-span-5 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 focus-within:bg-white transition-colors px-3.5 h-12">
+            <div className="md:col-span-4 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 focus-within:bg-white transition-colors px-3.5 h-12">
               <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2.5" />
               <input
                 type="text"
@@ -302,7 +302,7 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
             </div>
 
             {/* Locality Custom Scrollable Dropdown (opens cleanly below, never covers hero or search bar) */}
-            <div className="md:col-span-2 relative">
+            <div className="md:col-span-3 relative">
               <button
                 type="button"
                 aria-label="Filter by locality"
