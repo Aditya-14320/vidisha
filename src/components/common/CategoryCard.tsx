@@ -17,12 +17,12 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, compact = 
     return (
       <Link
         to={categoryPath}
-        className="flex flex-col items-center justify-center p-3.5 sm:p-4 bg-[#141417] rounded-2xl border border-[#26262e] shadow-md hover:border-gold-500/50 hover:shadow-[0_4px_20px_rgba(212,168,49,0.15)] transition-all duration-300 group text-center"
+        className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl border border-ivory-300 shadow-card hover:border-gold-400 hover:shadow-card-hover transition-all duration-200 group text-center"
       >
-        <div className="w-12 h-12 rounded-2xl bg-[#1c1c22] text-gold-400 flex items-center justify-center mb-2.5 group-hover:bg-gradient-to-tr group-hover:from-gold-500 group-hover:to-gold-600 group-hover:text-dark-950 transition-all duration-300 border border-[#2e2e38]">
-          <DynamicIcon name={category.icon} className="w-5 h-5 transition-transform group-hover:scale-110 duration-200" />
+        <div className="w-11 h-11 rounded-xl bg-ivory-200 text-navy-900 flex items-center justify-center mb-2.5 group-hover:bg-navy-900 group-hover:text-gold-400 transition-colors duration-200">
+          <DynamicIcon name={category.icon} className="w-5 h-5" />
         </div>
-        <span className="text-xs sm:text-sm font-medium text-[#d4d4d8] group-hover:text-gold-400 line-clamp-1">
+        <span className="text-xs font-semibold text-navy-900 group-hover:text-gold-700 line-clamp-1">
           {category.name}
         </span>
       </Link>
@@ -32,19 +32,19 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, compact = 
   return (
     <Link
       to={categoryPath}
-      className="flex items-start p-4.5 bg-[#141417] rounded-2xl border border-[#26262e] shadow-md hover:border-gold-500/50 hover:shadow-[0_6px_25px_rgba(212,168,49,0.15)] transition-all duration-300 group"
+      className="flex items-start p-4 sm:p-5 bg-white rounded-2xl border border-ivory-300 shadow-card hover:border-gold-400 hover:shadow-card-hover transition-all duration-200 group"
     >
-      <div className="w-12 h-12 rounded-2xl bg-[#1c1c22] text-gold-400 flex items-center justify-center shrink-0 mr-4 group-hover:bg-gradient-to-tr group-hover:from-gold-500 group-hover:to-gold-600 group-hover:text-dark-950 transition-all duration-300 border border-[#2e2e38]">
-        <DynamicIcon name={category.icon} className="w-5 h-5 transition-transform group-hover:scale-110 duration-200" />
+      <div className="w-11 h-11 rounded-xl bg-ivory-200 text-navy-900 flex items-center justify-center shrink-0 mr-3.5 group-hover:bg-navy-900 group-hover:text-gold-400 transition-colors duration-200">
+        <DynamicIcon name={category.icon} className="w-5 h-5" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-white group-hover:text-gold-400 truncate">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-base font-bold text-navy-900 group-hover:text-gold-700 truncate">
             {category.name}
           </h3>
-          <ChevronRight className="w-4 h-4 text-[#71717a] group-hover:text-gold-400 transform group-hover:translate-x-1 transition-transform shrink-0" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-gold-600 group-hover:translate-x-0.5 transition-all shrink-0" />
         </div>
-        <p className="text-xs text-[#a1a1aa] line-clamp-2 mt-1 font-light leading-relaxed">
+        <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed">
           {category.description}
         </p>
       </div>

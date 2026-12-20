@@ -1,5 +1,6 @@
 import { Business, Category } from '../types';
 import type { SEOCategoryConfig } from '../data/seoCategoryData';
+import { getEffectiveEntitlement } from './subscriptionHelpers';
 
 /**
  * Generates a clean URL-safe slug from any label.
@@ -48,21 +49,18 @@ export function localityMatches(businessLocality: string | undefined, targetLoca
 }
 
 /**
- * Single source of truth for whether a business listing is published, paid, unexpired,
+ * Single source of truth for whether a business listing is publicly active, approved,
  * and eligible to appear on public pages and in search engine sitemaps.
+ *
+ * Respects all 5 subscription scenarios:
+ * - Standard Lifetime -> permanently active
+ * - Premium Monthly/Yearly only -> active until expiry, inactive after
+ * - Standard Lifetime + Premium -> remains active after Premium expiry (auto-downgrades)
+ * - Legacy `complete` records -> preserved as active Standard Lifetime
  */
 export function isBusinessPublished(biz: Business | null | undefined, now: Date = new Date()): boolean {
   if (!biz) return false;
-  if (biz.approvalStatus !== 'approved') return false;
-  if (biz.paymentStatus !== 'paid') return false;
-  if (biz.isPublished === false) return false;
-  if (biz.listingExpiresAt) {
-    const expiry = new Date(biz.listingExpiresAt);
-    if (!Number.isNaN(expiry.getTime()) && expiry < now) {
-      return false;
-    }
-  }
-  return true;
+  return getEffectiveEntitlement(biz, now).isPubliclyActive;
 }
 
 /**

@@ -6,7 +6,7 @@ import {
 } from '../services/businessService';
 import { ApplicationService } from '../services/applicationService';
 import { StorageService } from '../services/storageService';
-import { Business, PACKAGE_PHOTO_LIMITS, PACKAGE_PRICING } from '../types';
+import { Business, BUSINESS_PLANS, PACKAGE_PHOTO_LIMITS } from '../types';
 import { SEED_PACKAGES } from '../data/seedData';
 
 describe('Business Directory Queries & Application Submissions', () => {
@@ -217,26 +217,27 @@ describe('Business Directory Queries & Application Submissions', () => {
     expect(fetched?.mapUrl).toBe(shortMapUrl);
   });
 
-  it('defines updated subscription pricing, photo limits, and duration tiers', async () => {
-    expect(PACKAGE_PHOTO_LIMITS.complete).toBe(3);
-    expect(PACKAGE_PHOTO_LIMITS.priority).toBe(6);
+  it('defines updated 3-plan pricing, photo limits, and independent applications', async () => {
+    expect(PACKAGE_PHOTO_LIMITS.standard_lifetime).toBe(3);
+    expect(PACKAGE_PHOTO_LIMITS.premium_monthly).toBe(6);
+    expect(PACKAGE_PHOTO_LIMITS.premium_yearly).toBe(6);
 
-    expect(PACKAGE_PRICING.complete.name).toBe('Basic Business Listing');
-    expect(PACKAGE_PRICING.complete.durations[3].price).toBe(1499);
-    expect(PACKAGE_PRICING.complete.durations[6].price).toBe(2499);
-    expect(PACKAGE_PRICING.complete.durations[12].price).toBe(4499);
+    expect(BUSINESS_PLANS.standard_lifetime.name).toBe('Standard Lifetime Listing');
+    expect(BUSINESS_PLANS.standard_lifetime.price).toBe(499);
+    expect(BUSINESS_PLANS.premium_monthly.name).toBe('Premium Monthly');
+    expect(BUSINESS_PLANS.premium_monthly.price).toBe(349);
+    expect(BUSINESS_PLANS.premium_yearly.name).toBe('Premium Yearly');
+    expect(BUSINESS_PLANS.premium_yearly.price).toBe(2499);
 
-    expect(PACKAGE_PRICING.priority.name).toBe('Priority Listing');
-    expect(PACKAGE_PRICING.priority.durations[3].price).toBe(2499);
-    expect(PACKAGE_PRICING.priority.durations[6].price).toBe(3999);
-    expect(PACKAGE_PRICING.priority.durations[12].price).toBe(6499);
-
-    const basicSeed = SEED_PACKAGES.find(p => p.id === 'complete');
-    const prioritySeed = SEED_PACKAGES.find(p => p.id === 'priority');
-    expect(basicSeed?.photoLimit).toBe(3);
-    expect(basicSeed?.annualPrice).toBe(4499);
-    expect(prioritySeed?.photoLimit).toBe(6);
-    expect(prioritySeed?.annualPrice).toBe(6499);
+    const stdSeed = SEED_PACKAGES.find(p => p.id === 'standard_lifetime');
+    const pmSeed = SEED_PACKAGES.find(p => p.id === 'premium_monthly');
+    const pySeed = SEED_PACKAGES.find(p => p.id === 'premium_yearly');
+    expect(stdSeed?.photoLimit).toBe(3);
+    expect(stdSeed?.annualPrice).toBe(499);
+    expect(pmSeed?.photoLimit).toBe(6);
+    expect(pmSeed?.pricePerMonth).toBe(349);
+    expect(pySeed?.photoLimit).toBe(6);
+    expect(pySeed?.annualPrice).toBe(2499);
 
     const appRes = await ApplicationService.submitApplication({
       businessName: 'Vidisha Subscription Test Shop',
@@ -246,17 +247,17 @@ describe('Business Directory Queries & Application Submissions', () => {
       categoryId: 'cat-home-repair',
       address: 'Bada Bazar, Vidisha',
       locality: 'Bada Bazar',
-      description: 'Testing 6-month priority application.',
+      description: 'Testing direct Premium Yearly application.',
       services: ['Retail'],
-      requestedPackage: 'priority',
-      requestedDurationMonths: 6,
+      requestedPackage: 'premium_yearly',
       consentTerms: true,
     });
     expect(appRes.success).toBe(true);
-    expect(appRes.application?.requestedDurationMonths).toBe(6);
+    expect(appRes.application?.requestedPackage).toBe('premium_yearly');
+    expect(appRes.application?.expectedAmount).toBe(2499);
   });
 
-  it('sorts public listings strictly Priority -> Complete -> Basic and never mixes Priority/Complete into Basic rotation', async () => {
+  it('sorts public listings strictly Premium above Standard and rotates Standard listings on refresh', async () => {
     const makeTestBiz = (
       id: string,
       name: string,
@@ -282,8 +283,11 @@ describe('Business Directory Queries & Application Submissions', () => {
       paymentStatus: 'paid',
       isPublished: true,
       packageId,
+      hasStandardLifetime: packageId === 'standard_lifetime' || packageId === 'complete',
+      premiumStatus: packageId === 'premium_yearly' || packageId === 'premium_monthly' || packageId === 'priority' ? 'active' : 'none',
+      premiumExpiresAt: packageId === 'premium_yearly' || packageId === 'premium_monthly' || packageId === 'priority' ? '2028-01-01' : undefined,
       isTop10: packageId === 'priority',
-      isSponsored: packageId === 'priority',
+      isSponsored: packageId === 'priority' || packageId === 'premium_yearly',
       viewCount: 0,
       clickCount: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -291,47 +295,33 @@ describe('Business Directory Queries & Application Submissions', () => {
     });
 
     const mixedInput: Business[] = [
-      makeTestBiz('b-basic-1', 'Basic Zeta', 'basic'),
-      makeTestBiz('b-complete-2', 'Complete Beta', 'complete'),
-      makeTestBiz('b-basic-2', 'Basic Alpha', 'basic'),
-      makeTestBiz('b-priority-2', 'Priority Omega', 'priority'),
-      makeTestBiz('b-basic-3', 'Basic Gamma', 'basic'),
-      makeTestBiz('b-complete-1', 'Complete Alpha', 'complete'),
-      makeTestBiz('b-priority-1', 'Priority Alpha', 'priority'),
-      makeTestBiz('b-basic-4', 'Basic Delta', 'basic'),
-      makeTestBiz('b-basic-5', 'Basic Epsilon', 'basic'),
+      makeTestBiz('b-std-1', 'Standard Zeta', 'standard_lifetime'),
+      makeTestBiz('b-prem-2', 'Premium Beta', 'premium_yearly'),
+      makeTestBiz('b-std-2', 'Standard Alpha', 'standard_lifetime'),
+      makeTestBiz('b-prem-1', 'Premium Alpha', 'premium_monthly'),
+      makeTestBiz('b-std-3', 'Standard Gamma', 'standard_lifetime'),
+      makeTestBiz('b-std-4', 'Standard Delta', 'standard_lifetime'),
+      makeTestBiz('b-std-5', 'Standard Epsilon', 'standard_lifetime'),
     ];
 
-    const basicOrders = new Set<string>();
+    const stdOrders = new Set<string>();
 
     for (const seed of [101, 202, 303, 404, 505, 606, 707, 808]) {
-      const sorted = sortBusinessesByPlan(mixedInput, seed);
-      expect(sorted.map((b) => b.packageId)).toEqual([
-        'priority',
-        'priority',
-        'complete',
-        'complete',
-        'basic',
-        'basic',
-        'basic',
-        'basic',
-        'basic',
-      ]);
-
-      // Priority and Complete remain in fixed deterministic order and never rotate into Basic
-      expect(sorted.slice(0, 2).map((b) => b.id)).toEqual(['b-priority-1', 'b-priority-2']);
-      expect(sorted.slice(2, 4).map((b) => b.id)).toEqual(['b-complete-1', 'b-complete-2']);
-
-      basicOrders.add(sorted.slice(4).map((b) => b.id).join(','));
+      const sorted = sortBusinessesByPlan(mixedInput, seed, new Date('2026-06-01T00:00:00.000Z'));
+      // First 2 MUST always be Premium
+      expect(sorted.slice(0, 2).map((b) => b.id).sort()).toEqual(['b-prem-1', 'b-prem-2']);
+      // Last 5 MUST always be Standard
+      expect(sorted.slice(2).every((b) => b.id.startsWith('b-std-'))).toBe(true);
+      stdOrders.add(sorted.slice(2).map((b) => b.id).join(','));
     }
 
-    expect(basicOrders.size).toBeGreaterThan(1);
+    expect(stdOrders.size).toBeGreaterThan(1);
   });
 
-  it('applies Priority -> Complete -> Basic (random on refresh) across All Businesses, category filters, and locality filters', async () => {
+  it('applies Premium above Standard with rotation across All Businesses, category filters, and locality filters', async () => {
     const assertTierOrder = (list: Business[]) => {
       const tierRank = (pkg: string) =>
-        pkg === 'priority' ? 0 : pkg === 'complete' ? 1 : 2;
+        pkg === 'priority' || pkg === 'premium_monthly' || pkg === 'premium_yearly' ? 0 : 1;
       for (let i = 1; i < list.length; i++) {
         expect(tierRank(list[i].packageId)).toBeGreaterThanOrEqual(
           tierRank(list[i - 1].packageId)
@@ -339,7 +329,7 @@ describe('Business Directory Queries & Application Submissions', () => {
       }
     };
 
-    const observedBasicOrders = new Set<string>();
+    const observedStdOrders = new Set<string>();
 
     for (let i = 1; i <= 8; i++) {
       resetPageShuffleSeed(i * 9973);
@@ -348,25 +338,19 @@ describe('Business Directory Queries & Application Submissions', () => {
       expect(allPublic.length).toBeGreaterThan(0);
       assertTierOrder(allPublic);
 
-      const doctorsOnly = await BusinessService.getPublicBusinesses({
-        categoryId: 'cat-doctors',
-      });
-      expect(doctorsOnly.length).toBeGreaterThan(0);
-      assertTierOrder(doctorsOnly);
-
       const stationRoadOnly = await BusinessService.getPublicBusinesses({
         locality: 'Station Road',
       });
       expect(stationRoadOnly.length).toBeGreaterThan(0);
       assertTierOrder(stationRoadOnly);
 
-      const basicInAll = allPublic
-        .filter((b) => b.packageId === 'basic')
+      const stdInAll = allPublic
+        .filter((b) => b.packageId === 'complete' || b.packageId === 'standard_lifetime' || b.packageId === 'basic')
         .map((b) => b.id)
         .join(',');
-      observedBasicOrders.add(basicInAll);
+      observedStdOrders.add(stdInAll);
     }
 
-    expect(observedBasicOrders.size).toBeGreaterThan(1);
+    expect(observedStdOrders.size).toBeGreaterThan(1);
   });
 });

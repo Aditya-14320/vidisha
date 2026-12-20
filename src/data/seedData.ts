@@ -215,47 +215,64 @@ export const SEED_CATEGORIES: Category[] = [
 
 export const SEED_PACKAGES: ListingPackageConfig[] = [
   {
-    id: 'complete',
-    name: 'Basic Business Listing',
-    pricePerMonth: Math.round(4499 / 12),
-    annualPrice: 4499,
+    id: 'standard_lifetime',
+    name: 'Standard Lifetime Listing',
+    pricePerMonth: 499,
+    annualPrice: 499,
     photoLimit: 3,
-    description: 'Standard paid directory listing with full business details, contact buttons, and 3 photographs.',
-    isPopular: true,
+    description: 'One-time ₹499 payment for a permanent business listing (subject to continued platform operation and listing eligibility) with up to 3 photos.',
     features: [
-      'Business name & category directory visibility',
-      '3 business photographs on profile',
-      'Verified Merchant badge',
-      'Direct Phone Call & WhatsApp buttons',
-      'Full address, locality & Google Maps directions',
-      'Opening hours and business description',
-      'Dedicated custom URL business profile',
-      'Optional paid add-on for Offers promotion'
+      'Permanent business listing',
+      'Maximum 3 business photos',
+      'Business name, category & description',
+      'Phone number & WhatsApp contact',
+      'Full address, locality & Google Maps',
+      'Opening hours & weekly off',
+      'Standard directory placement',
+      'Dedicated business profile URL'
     ]
   },
   {
-    id: 'priority',
-    name: 'Priority Listing',
-    pricePerMonth: Math.round(6499 / 12),
-    annualPrice: 6499,
+    id: 'premium_monthly',
+    name: 'Premium Monthly',
+    pricePerMonth: 349,
     photoLimit: 6,
-    description: 'Maximum visibility with priority placement, 6 photographs, Gold Priority badge, offer promotion & 7-day homepage slide banner.',
+    description: '30-day Premium subscription with 6 photos, Premium badge, priority placement, featured profile & offers promotion. Does not include permanent listing.',
     features: [
-      'Everything in Basic Business Listing',
-      '6 business photographs on profile',
-      'Priority placement above standard paid listings',
-      'Gold Priority badge',
-      '1 month free Offers page promotion',
-      '1 eligible in-store offer/campaign',
-      '7-day homepage slide banner',
-      'Priority customer support and updates'
+      'Business listing for 30 days',
+      'Maximum 6 business photos',
+      'Premium badge',
+      'Priority placement',
+      'Featured business profile',
+      'Offers promotion',
+      'Enhanced business visibility',
+      'Phone, WhatsApp, Maps & timings'
+    ]
+  },
+  {
+    id: 'premium_yearly',
+    name: 'Premium Yearly',
+    pricePerMonth: Math.round(2499 / 12),
+    annualPrice: 2499,
+    photoLimit: 6,
+    isPopular: true,
+    description: '365-day Premium subscription with 6 photos, Premium badge, priority placement, featured profile & offers promotion. Does not include permanent listing.',
+    features: [
+      'Business listing for 365 days',
+      'Maximum 6 business photos',
+      'Premium badge',
+      'Priority placement',
+      'Featured business profile',
+      'Offers promotion',
+      'Enhanced business visibility',
+      'Phone, WhatsApp, Maps & timings'
     ]
   }
 ];
 
 export const SEED_SETTINGS: AppSettings = {
   id: 'global-settings',
-  siteName: 'Vidisha City',
+  siteName: 'VIDISHACITY BUSINESS',
   supportPhone: '7000845940',
   supportEmail: 'contact@vidishacity.in',
   supportWhatsApp: '917000845940',
@@ -264,7 +281,7 @@ export const SEED_SETTINGS: AppSettings = {
   maintenanceMode: false,
   announcement: {
     active: true,
-    text: 'Welcome to Vidisha City — Discover verified local shops, services, and exclusive city offers!'
+    text: 'Welcome to VIDISHACITY BUSINESS — Connecting Vidisha with Local Businesses.'
   }
 };
 

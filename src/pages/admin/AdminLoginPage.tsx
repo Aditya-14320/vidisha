@@ -46,15 +46,15 @@ export const AdminLoginPage: React.FC = () => {
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 admin-layout text-slate-900">
-      <SEOHead title="Admin Portal – Vidisha City" noIndex={true} />
+      <SEOHead title="Admin Portal – VIDISHACITY BUSINESS" noIndex={true} />
       <div className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-2xl relative overflow-hidden">
         {/* Top accent badge */}
         <div className="text-center mb-6">
           <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-900 border-2 border-gold-500/80 p-1 flex items-center justify-center mx-auto mb-3 shadow-lg">
-            <img src="/logo.png" alt="Vidisha City Logo" className="w-full h-full object-contain rounded-full" />
+            <img src="/logo.png" alt="VIDISHACITY BUSINESS Logo" className="w-full h-full object-contain rounded-full" />
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Vidisha City Admin Portal
+            VIDISHACITY BUSINESS Admin
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Restricted portal for verified administrators. All administrative access is authenticated and audited.

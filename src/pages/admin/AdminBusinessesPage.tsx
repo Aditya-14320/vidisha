@@ -139,9 +139,13 @@ export const AdminBusinessesPage: React.FC = () => {
       approvalStatus: 'approved',
       paymentStatus: 'paid',
       isPublished: true,
-      packageId: 'complete',
+      packageId: 'standard_lifetime',
+      hasStandardLifetime: true,
+      standardActivatedAt: new Date().toISOString(),
+      premiumStatus: 'none',
+      premiumPlan: null,
       listingStartAt: new Date().toISOString(),
-      listingExpiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      listingExpiresAt: undefined,
       isTop10: false,
       isSponsored: false,
       seoTitle: '',
@@ -1041,8 +1045,11 @@ export const AdminBusinessesPage: React.FC = () => {
                       onChange={(e) => setEditingBiz({ ...editingBiz, packageId: e.target.value as ListingPackageId })}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white font-semibold"
                     >
-                      <option value="complete">Basic Business Listing (₹1,499 / ₹2,499 / ₹4,499)</option>
-                      <option value="priority">Priority Listing (₹2,499 / ₹3,999 / ₹6,499)</option>
+                      <option value="standard_lifetime">Standard Lifetime Listing (₹499 One-time • 3 photos)</option>
+                      <option value="premium_monthly">Premium Monthly (₹349 / 30 days • 6 photos)</option>
+                      <option value="premium_yearly">Premium Yearly (₹2,499 / 365 days • 6 photos)</option>
+                      <option value="complete">Legacy Complete (Standard Lifetime compatible)</option>
+                      <option value="priority">Legacy Priority (Premium compatible)</option>
                       {editingBiz.packageId === 'basic' && (
                         <option value="basic" disabled>Basic (Legacy Discontinued)</option>
                       )}

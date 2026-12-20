@@ -28,54 +28,55 @@ export const OfferCard: React.FC<OfferCardProps> = ({ offer }) => {
     : cleanPhone.replace(/[^0-9]/g, '');
 
   const whatsappMessage = encodeURIComponent(
-    `Hello ${offer.businessName}, I saw your offer "${offer.title}" on Vidisha City Directory. Could you please confirm if this offer is valid for in-store purchase today?`
+    `Hello ${offer.businessName}, I saw your offer "${offer.title}" on VIDISHACITY BUSINESS. Could you please confirm if this offer is valid today?`
   );
 
-  const mapQuery = offer.businessMapUrl || `https://maps.google.com/?q=${encodeURIComponent(`${offer.businessName}, ${offer.businessAddress || offer.businessLocality || 'Vidisha'}`)}`;
+  const mapQuery =
+    offer.businessMapUrl ||
+    `https://maps.google.com/?q=${encodeURIComponent(
+      `${offer.businessName}, ${offer.businessAddress || offer.businessLocality || 'Vidisha'}`
+    )}`;
 
   return (
     <>
-      <div className="bg-[#141417] rounded-3xl border border-[#26262e] shadow-[0_8px_30px_rgba(0,0,0,0.6)] hover:border-gold-500/50 hover:shadow-[0_12px_40px_rgba(212,168,49,0.15)] transition-all duration-300 p-4 sm:p-5 flex flex-col relative overflow-hidden group">
-        {/* Top Gold Accent Ribbon */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-gold-500 via-gold-400 to-gold-600" />
+      <article className="bg-white rounded-2xl border border-ivory-300 shadow-card hover:border-gold-400 hover:shadow-card-hover transition-all duration-200 p-5 flex flex-col relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gold-500" />
 
-        {/* Top Badges Row */}
         <div className="flex items-center justify-between mb-3 pt-1 gap-2">
-          <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1f1a10] text-gold-400 border border-gold-500/40">
-            <Tag className="w-3 h-3 text-gold-400" />
-            <span>{offer.discountBadge || 'Privileged Offer'}</span>
+          <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gold-50 text-gold-800 border border-gold-300">
+            <Tag className="w-3 h-3 text-gold-600" />
+            <span>{offer.discountBadge || 'Special Offer'}</span>
           </span>
 
           <div className="flex items-center space-x-1.5">
             {offer.isSponsored && (
-              <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 uppercase tracking-wider">
-                <span>Featured</span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-navy-900 text-gold-300 uppercase tracking-wider">
+                Featured
               </span>
             )}
-            <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1d1d24] text-[#a1a1aa] border border-[#2a2a34]">
-              <ShoppingBag className="w-2.5 h-2.5 text-gold-400" />
+            <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-ivory-200 text-slate-700">
+              <ShoppingBag className="w-2.5 h-2.5 text-gold-600" />
               <span>In-Store</span>
             </span>
           </div>
         </div>
 
-        {/* Business Name, Category & Verified Badge */}
         <div className="mb-2">
-          <div className="flex items-center justify-between gap-1 text-[11px] font-medium text-[#a1a1aa] mb-0.5">
-            <span className="text-gold-400 font-bold uppercase tracking-wider text-[10px] truncate">
-              {offer.categoryName || 'Vidisha Merchant'}
+          <div className="flex items-center justify-between gap-1 text-[11px] mb-0.5">
+            <span className="text-gold-700 font-semibold uppercase tracking-wider text-[10px] truncate">
+              {offer.categoryName || 'Vidisha Business'}
             </span>
             {offer.isBusinessVerified && (
-              <span className="inline-flex items-center space-x-1 text-gold-400 font-medium shrink-0">
-                <CheckCircle2 className="w-3 h-3 text-gold-400" />
+              <span className="inline-flex items-center space-x-1 text-emerald-700 font-semibold shrink-0 text-[10px]">
+                <CheckCircle2 className="w-3 h-3" />
                 <span>Verified</span>
               </span>
             )}
           </div>
 
-          <h4 className="font-serif text-sm sm:text-base font-bold text-white line-clamp-1 group-hover:text-gold-400 transition-colors">
+          <h4 className="font-serif text-sm font-bold text-navy-900 line-clamp-1">
             {offer.businessSlug ? (
-              <Link to={`/business/${offer.businessSlug}`} className="hover:underline">
+              <Link to={`/business/${offer.businessSlug}`} className="hover:text-gold-700 hover:underline">
                 {offer.businessName}
               </Link>
             ) : (
@@ -83,77 +84,64 @@ export const OfferCard: React.FC<OfferCardProps> = ({ offer }) => {
             )}
           </h4>
 
-          <div className="flex items-center space-x-1 text-[11px] text-[#a1a1aa] mt-0.5">
-            <MapPin className="w-3 h-3 text-gold-400 shrink-0" />
+          <div className="flex items-center space-x-1 text-[11px] text-slate-500 mt-0.5">
+            <MapPin className="w-3 h-3 text-gold-600 shrink-0" />
             <span className="truncate">{offer.businessLocality || 'Vidisha'}</span>
           </div>
         </div>
 
-        {/* Offer Title */}
-        <h3 className="font-serif text-base sm:text-lg font-bold text-white mb-1.5 leading-snug">
+        <h3 className="font-serif text-base font-bold text-navy-900 mb-1.5 leading-snug">
           {offer.title}
         </h3>
 
-        {/* Description */}
-        <p className="text-xs sm:text-sm text-[#a1a1aa] mb-3.5 line-clamp-2 leading-relaxed font-light">
+        <p className="text-xs text-slate-600 mb-3.5 line-clamp-2 leading-relaxed">
           {offer.description}
         </p>
 
-        {/* Eligibility Conditions */}
         {offer.eligibilityConditions && (
-          <div className="mb-3 p-2.5 bg-[#18181e] rounded-xl border border-[#2a2a34] text-[11px] text-[#a1a1aa] flex items-start space-x-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-gold-400 shrink-0 mt-0.5" />
+          <div className="mb-3 p-2.5 bg-ivory-100 rounded-lg border border-ivory-300 text-[11px] text-slate-600 flex items-start space-x-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-gold-600 shrink-0 mt-0.5" />
             <span className="line-clamp-1">
-              <strong className="text-white">Condition:</strong> {offer.eligibilityConditions}
+              <strong className="text-navy-900">Terms:</strong> {offer.eligibilityConditions}
             </span>
           </div>
         )}
 
-        {/* In-Store Promo Code */}
         {offer.couponCode && (
-          <div className="mb-3.5 px-3 py-2 bg-[#1c1810] border border-dashed border-gold-500/50 rounded-xl flex items-center justify-between text-xs">
-            <span className="text-[10px] text-gold-400 uppercase font-bold tracking-wider">In-Store Code:</span>
-            <span className="font-mono font-bold text-white tracking-widest text-sm">
+          <div className="mb-3 px-3 py-2 bg-gold-50 border border-dashed border-gold-400 rounded-lg flex items-center justify-between text-xs">
+            <span className="text-[10px] text-gold-800 uppercase font-bold tracking-wider">Code:</span>
+            <span className="font-mono font-bold text-navy-900 tracking-widest text-sm">
               {offer.couponCode}
             </span>
           </div>
         )}
 
-        {/* Validity Dates */}
-        <div className="mt-auto pt-2.5 border-t border-[#222228] flex items-center justify-between text-[11px] text-[#8e8e93] mb-3.5">
+        <div className="mt-auto pt-2.5 border-t border-ivory-200 flex items-center justify-between text-[11px] text-slate-500 mb-3">
           <div className="flex items-center space-x-1.5">
-            <Calendar className="w-3 h-3 text-[#71717a]" />
+            <Calendar className="w-3 h-3 text-slate-400" />
             <span>Valid till {offer.expiryDate}</span>
           </div>
-          <span className="text-[10px] text-gold-400 font-semibold bg-[#1a1710] px-2 py-0.5 rounded-full border border-gold-500/30">
-            Show Before Billing
-          </span>
         </div>
 
-        {/* Primary Action: Show Offer at Shop */}
         <button
           onClick={() => setModalOpen(true)}
-          className="w-full py-2.5 px-4 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-dark-950 font-bold text-xs sm:text-sm shadow-md flex items-center justify-center space-x-1.5 transition-all duration-200 transform active:scale-95 mb-2.5"
+          className="w-full py-2.5 px-4 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-semibold text-xs shadow-sm flex items-center justify-center space-x-1.5 transition-colors mb-2"
         >
-          <span>Show Offer at Shop</span>
-          <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+          <span>View Offer Details</span>
+          <ChevronRight className="w-4 h-4 text-gold-400" />
         </button>
 
-        {/* Secondary Contact Actions */}
-        <div className="grid grid-cols-3 gap-1.5 text-[11px] font-semibold text-[#d4d4d8]">
+        <div className="grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
           {offer.businessPhone ? (
             <a
               href={`tel:${cleanPhone}`}
-              className="py-1.5 px-2 rounded-full bg-[#1b1b22] hover:bg-[#252530] border border-[#2c2c36] text-white flex items-center justify-center space-x-1 transition-colors text-center"
-              title="Call Business"
+              className="py-1.5 px-2 rounded-lg bg-ivory-100 hover:bg-ivory-200 border border-ivory-300 text-navy-900 flex items-center justify-center space-x-1 transition-colors"
             >
-              <Phone className="w-3 h-3 text-gold-400" />
+              <Phone className="w-3 h-3 text-gold-600" />
               <span>Call</span>
             </a>
           ) : (
-            <div className="py-1.5 px-2 text-center text-[#71717a] text-[10px] rounded-full bg-[#18181c]">
-              No Phone
-            </div>
+            <div className="py-1.5 px-2 text-center text-slate-400 text-[10px] rounded-lg bg-ivory-100">—</div>
           )}
 
           {offer.businessWhatsapp ? (
@@ -161,34 +149,28 @@ export const OfferCard: React.FC<OfferCardProps> = ({ offer }) => {
               href={`https://wa.me/${cleanWhatsApp}?text=${whatsappMessage}`}
               target="_blank"
               rel="noreferrer"
-              className="py-1.5 px-2 rounded-full bg-[#1b1b22] hover:bg-[#252530] border border-[#2c2c36] text-gold-400 flex items-center justify-center space-x-1 transition-colors text-center"
-              title="Message on WhatsApp"
+              className="py-1.5 px-2 rounded-lg bg-ivory-100 hover:bg-ivory-200 border border-ivory-300 text-navy-900 flex items-center justify-center space-x-1 transition-colors"
             >
-              <MessageSquare className="w-3 h-3" />
-              <span>WhatsApp</span>
+              <MessageSquare className="w-3 h-3 text-emerald-600" />
+              <span>Chat</span>
             </a>
           ) : (
-            <div className="py-1.5 px-2 text-center text-[#71717a] text-[10px] rounded-full bg-[#18181c]">
-              No Chat
-            </div>
+            <div className="py-1.5 px-2 text-center text-slate-400 text-[10px] rounded-lg bg-ivory-100">—</div>
           )}
 
           <a
             href={mapQuery}
             target="_blank"
             rel="noreferrer"
-            className="py-1.5 px-2 rounded-full bg-[#1b1b22] hover:bg-[#252530] border border-[#2c2c36] text-white flex items-center justify-center space-x-1 transition-colors text-center"
-            title="Directions"
+            className="py-1.5 px-2 rounded-lg bg-ivory-100 hover:bg-ivory-200 border border-ivory-300 text-navy-900 flex items-center justify-center space-x-1 transition-colors"
           >
-            <Navigation className="w-3 h-3 text-gold-400" />
+            <Navigation className="w-3 h-3 text-gold-600" />
             <span>Map</span>
           </a>
         </div>
-      </div>
+      </article>
 
-      {modalOpen && (
-        <OfferDetailsModal offer={offer} onClose={() => setModalOpen(false)} />
-      )}
+      {modalOpen && <OfferDetailsModal offer={offer} onClose={() => setModalOpen(false)} />}
     </>
   );
 };

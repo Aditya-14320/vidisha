@@ -58,19 +58,56 @@ const SEO_RELEVANT_FIELDS = [
   'listingExpiresAt',
 ];
 
+const SERVER_PLAN_CATALOG = {
+  standard_lifetime: { price: 499, validityDays: null, photoLimit: 3 },
+  premium_monthly: { price: 349, validityDays: 30, photoLimit: 6 },
+  premium_yearly: { price: 2499, validityDays: 365, photoLimit: 6 },
+};
+
 function isBusinessPublished(biz, now = new Date()) {
   if (!biz) return false;
   if (biz.approvalStatus !== 'approved') return false;
-  if (biz.paymentStatus !== 'paid') return false;
   if (biz.isPublished === false) return false;
-  if (biz.listingExpiresAt) {
-    const exp =
-      typeof biz.listingExpiresAt.toDate === 'function'
-        ? biz.listingExpiresAt.toDate()
-        : new Date(biz.listingExpiresAt);
-    if (!Number.isNaN(exp.getTime()) && exp < now) return false;
+
+  const pkg = String(biz.packageId || '').trim().toLowerCase();
+  const isPaid = biz.paymentStatus === 'paid';
+  const isLegacyStd = pkg === 'complete' || pkg === 'basic';
+  let isLegacyStdValid = false;
+  if (isLegacyStd && isPaid) {
+    if (!biz.listingExpiresAt) {
+      isLegacyStdValid = true;
+    } else {
+      const raw = biz.listingExpiresAt;
+      const d = typeof raw.toDate === 'function'
+        ? raw.toDate()
+        : new Date(typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T23:59:59.999Z` : raw);
+      isLegacyStdValid = Number.isNaN(d.getTime()) || d >= now;
+    }
   }
-  return true;
+  const hasStandardLifetime =
+    biz.hasStandardLifetime === true ||
+    (pkg === 'standard_lifetime' && isPaid) ||
+    isLegacyStdValid;
+
+  const rawPremiumExpiry =
+    biz.premiumExpiresAt ||
+    ((pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'priority' || pkg === 'premium')
+      ? biz.listingExpiresAt
+      : null);
+
+  let hasActivePremium = false;
+  if (rawPremiumExpiry && biz.premiumStatus !== 'expired' && biz.paymentStatus !== 'expired') {
+    const expStr = typeof rawPremiumExpiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawPremiumExpiry)
+      ? `${rawPremiumExpiry}T23:59:59.999Z`
+      : rawPremiumExpiry;
+    const exp =
+      typeof expStr.toDate === 'function' ? expStr.toDate() : new Date(expStr);
+    if (!Number.isNaN(exp.getTime()) && exp >= now && (isPaid || biz.premiumStatus === 'active' || biz.hasStandardLifetime === true)) {
+      hasActivePremium = true;
+    }
+  }
+
+  return hasActivePremium || hasStandardLifetime;
 }
 
 function stableJson(val) {

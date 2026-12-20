@@ -39,7 +39,7 @@ export const LocalitiesPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
       <SEOHead
-        title="Vidisha Localities & Market Areas – Local Business Directory | Vidisha City"
+        title="Vidisha Localities & Market Areas – Local Business Directory | VIDISHACITY BUSINESS"
         description="Explore shops, clinics, restaurants, and services by neighborhood in Vidisha, MP including Station Road, Durga Nagar, Khariphatak, Madhavganj, Tilak Chowk, Bada Bazar, and Civil Lines."
         canonical="/localities"
         breadcrumbs={[
@@ -48,36 +48,36 @@ export const LocalitiesPage: React.FC = () => {
         ]}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-6 flex items-center space-x-2 text-xs text-[#a1a1aa]">
-        <Link to="/" className="hover:text-white transition-colors">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center space-x-2 text-xs text-slate-600">
+        <Link to="/" className="hover:text-navy-900 transition-colors">
           Home
         </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-[#52525c]" />
-        <span className="font-semibold text-gold-400" aria-current="page">
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="font-semibold text-gold-700" aria-current="page">
           Localities in Vidisha
         </span>
       </nav>
 
       <div className="text-center max-w-2xl mx-auto mb-10">
-        <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-[#1c1c22] text-gold-400 text-xs font-semibold border border-gold-500/30 mb-3">
-          <MapPin className="w-3.5 h-3.5 text-gold-400" />
-          <span>Vidisha City • PIN 464001</span>
+        <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-ivory-200 text-gold-700 text-xs font-semibold border border-gold-500/30 mb-3">
+          <MapPin className="w-3.5 h-3.5 text-gold-700" />
+          <span>VIDISHACITY BUSINESS • PIN 464001</span>
         </div>
-        <h1 className="font-serif text-2xl sm:text-4xl font-bold text-white tracking-tight mb-3">
+        <h1 className="font-serif text-2xl sm:text-4xl font-bold text-navy-900 tracking-tight mb-3">
           Explore Businesses by Locality in Vidisha
         </h1>
-        <p className="text-sm text-[#a1a1aa] font-light">
+        <p className="text-sm text-slate-600 font-light">
           Find verified local shops, markets, healthcare centres, and services across major neighborhoods of Vidisha, Madhya Pradesh.
         </p>
 
         <div className="mt-7 max-w-md mx-auto relative">
-          <Search className="w-5 h-5 text-[#71717a] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter localities (e.g. Station Road, Bada Bazar)..."
-            className="w-full pl-11 pr-4 py-3 text-sm rounded-full border border-[#2e2e38] focus:outline-none focus:border-gold-500 bg-[#161619] text-white placeholder-[#71717a] shadow-md transition-all"
+            className="w-full pl-11 pr-4 py-3 text-sm rounded-full border border-ivory-300 focus:outline-none focus:border-gold-500 bg-white text-navy-900 placeholder-slate-400 shadow-md transition-all"
           />
         </div>
       </div>
@@ -94,29 +94,29 @@ export const LocalitiesPage: React.FC = () => {
             <Link
               key={loc.slug}
               to={getLocalityCanonicalPath(loc.slug)}
-              className="p-5 bg-[#141417] rounded-2xl border border-[#26262e] hover:border-gold-500/50 transition-all group flex flex-col justify-between shadow-md"
+              className="p-5 bg-white rounded-2xl border border-ivory-300 hover:border-gold-500/50 transition-all group flex flex-col justify-between shadow-md"
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center space-x-2">
-                    <div className="w-9 h-9 rounded-xl bg-[#1c1c22] border border-[#2e2e38] flex items-center justify-center text-gold-400">
+                    <div className="w-9 h-9 rounded-xl bg-ivory-200 border border-ivory-300 flex items-center justify-center text-gold-700">
                       <MapPin className="w-4 h-4" />
                     </div>
-                    <h2 className="font-serif text-lg font-bold text-white group-hover:text-gold-400 transition-colors">
+                    <h2 className="font-serif text-lg font-bold text-navy-900 group-hover:text-gold-700 transition-colors">
                       {loc.name}
                     </h2>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#71717a] group-hover:text-gold-400 group-hover:translate-x-0.5 transition-all" />
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-gold-700 group-hover:translate-x-0.5 transition-all" />
                 </div>
 
-                <p className="text-xs text-[#a1a1aa] font-light leading-relaxed line-clamp-2 mb-3">
+                <p className="text-xs text-slate-600 font-light leading-relaxed line-clamp-2 mb-3">
                   {loc.description || `Explore local shops and services in ${loc.name}, Vidisha.`}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[#222228] flex items-center justify-between text-[11px]">
-                <span className="text-[#71717a]">PIN {loc.pincode || '464001'}</span>
-                <span className="font-semibold text-gold-400">
+              <div className="pt-3 border-t border-ivory-200 flex items-center justify-between text-[11px]">
+                <span className="text-slate-500">PIN {loc.pincode || '464001'}</span>
+                <span className="font-semibold text-gold-700">
                   {loc.businessCount} {loc.businessCount === 1 ? 'listing' : 'listings'}
                 </span>
               </div>

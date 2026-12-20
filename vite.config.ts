@@ -10,6 +10,17 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
+          'icons-vendor': ['lucide-react'],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -17,13 +28,13 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
-      includeAssets: ['favicon.ico', 'favicon.png', 'apple-touch-icon.png', 'vite.svg'],
+      includeAssets: ['favicon.ico', 'favicon.png', 'apple-touch-icon.png', 'vite.svg', 'images/sanchi-stupa.jpg'],
       manifest: {
-        name: 'Vidisha City — Local Business Discovery',
-        short_name: 'Vidisha City',
-        description: 'Explore verified local businesses, restaurants, doctors, shops, and services in Vidisha, MP.',
-        theme_color: '#1d4ed8',
-        background_color: '#ffffff',
+        name: 'VIDISHACITY BUSINESS — Connecting Vidisha with Local Businesses',
+        short_name: 'VidishaCity',
+        description: 'Connecting Vidisha with Local Businesses. Discover shops, restaurants, hotels, doctors, coaching classes, gyms and services in Vidisha, MP.',
+        theme_color: '#0B1220',
+        background_color: '#FAF8F3',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',

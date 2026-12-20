@@ -32,7 +32,23 @@ service cloud.firestore {
         isAuthenticated() &&
         resource.data.ownerUid == request.auth.uid &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-          'approvalStatus', 'paymentStatus', 'isTop10', 'top10Position', 'listingExpiresAt', 'packageId'
+          'approvalStatus',
+          'paymentStatus',
+          'isTop10',
+          'top10Position',
+          'isSponsored',
+          'isPublished',
+          'listingExpiresAt',
+          'listingStartAt',
+          'packageId',
+          'hasStandardLifetime',
+          'standardActivatedAt',
+          'premiumStatus',
+          'premiumPlan',
+          'premiumStartAt',
+          'premiumExpiresAt',
+          'subscriptionHistory',
+          'lastPlanChangeAt'
         ])
       );
       allow delete: if isAdmin();
@@ -89,7 +105,7 @@ service cloud.firestore {
     // Localities: Public read, admin write
     match /localities/{localityId} {
       allow read: if true;
-      allow write: if isAdmin() || true;
+      allow write: if isAdmin();
     }
 
     // User Reports: Anyone can submit a report, admin reads and manages

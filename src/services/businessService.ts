@@ -1,14 +1,13 @@
 import { StorageService } from './storageService';
 import { Business, SearchFilters } from '../types';
 import { isBusinessPublished, localityMatches } from '../utils/seoHelpers';
+import { getEffectiveEntitlement } from '../utils/subscriptionHelpers';
 
-type PlanTier = 'priority' | 'complete' | 'basic';
+type PlanTier = 'premium' | 'standard';
 
-function getPlanTier(packageId?: string): PlanTier {
-  const normalized = (packageId || '').trim().toLowerCase();
-  if (normalized === 'priority') return 'priority';
-  if (normalized === 'complete') return 'complete';
-  return 'basic';
+function getPlanTier(biz: Business, now: Date = new Date()): PlanTier {
+  const ent = getEffectiveEntitlement(biz, now);
+  return ent.canUsePremiumFeatures ? 'premium' : 'standard';
 }
 
 export function createShuffleSeed(): number {
@@ -53,43 +52,42 @@ function compareByName(a: Business, b: Business): number {
 }
 
 /**
- * Sorts public business listings in strict tier order:
- * 1. Priority listings (deterministic order, always at the top)
- * 2. Complete listings (deterministic order, after Priority)
- * 3. Basic listings (randomly rotated per page load/refresh, never mixed with Priority/Complete)
+ * Sorts public business listings in strict VidishaCity Business placement order:
+ * 1. Active Premium listings (displayed above Standard, rotated deterministically per seed so no permanent #1 is promised)
+ * 2. Active Standard Lifetime listings (randomly rotated per page load/refresh for fair visibility)
  */
 export function sortBusinessesByPlan(
   businesses: Business[],
-  seed: number = pageShuffleSeed
+  seed: number = pageShuffleSeed,
+  now: Date = new Date()
 ): Business[] {
-  const priority: Business[] = [];
-  const complete: Business[] = [];
-  const basic: Business[] = [];
+  const premium: Business[] = [];
+  const standard: Business[] = [];
 
   for (const biz of businesses) {
-    const tier = getPlanTier(biz.packageId);
-    if (tier === 'priority') {
-      priority.push(biz);
-    } else if (tier === 'complete') {
-      complete.push(biz);
+    const tier = getPlanTier(biz, now);
+    if (tier === 'premium') {
+      premium.push(biz);
     } else {
-      basic.push(biz);
+      standard.push(biz);
     }
   }
 
-  priority.sort(compareByName);
-  complete.sort(compareByName);
-
   const activeSeed = seed >>> 0;
-  const shuffledBasic = basic
-    .map((biz) => ({
-      biz,
-      rank: hashBusinessForSeed(activeSeed, biz.id || biz.slug || biz.name),
-    }))
-    .sort((a, b) => a.rank - b.rank || a.biz.id.localeCompare(b.biz.id))
-    .map((entry) => entry.biz);
+  const shuffleWithSeed = (list: Business[], salt: number) =>
+    list
+      .map((biz) => ({
+        biz,
+        rank: hashBusinessForSeed((activeSeed ^ salt) >>> 0, biz.id || biz.slug || biz.name),
+      }))
+      .sort((a, b) => a.rank - b.rank || compareByName(a.biz, b.biz))
+      .map((entry) => entry.biz);
 
-  return [...priority, ...complete, ...shuffledBasic];
+  // Premium businesses appear above Standard; neither tier guarantees a permanent #1 position.
+  const orderedPremium = shuffleWithSeed(premium, 0x9e3779b9);
+  const orderedStandard = shuffleWithSeed(standard, 0x85ebca6b);
+
+  return [...orderedPremium, ...orderedStandard];
 }
 
 export const BusinessService = {
@@ -103,10 +101,7 @@ export const BusinessService = {
     const now = new Date();
 
     const filtered = all.filter((biz) => {
-      if (biz.listingExpiresAt && new Date(biz.listingExpiresAt) < now) {
-        biz.paymentStatus = 'expired';
-      }
-
+      // Strictly evaluate Scenarios A–E without mutating persisted record fields
       if (!isBusinessPublished(biz, now)) {
         return false;
       }
@@ -151,31 +146,23 @@ export const BusinessService = {
   },
 
   /**
-   * Retrieve the top priority businesses for a category.
-   * Returns paid priority-package businesses sorted by name, capped at 10.
+   * Retrieve active Premium businesses for a category (capped at 10).
    */
   async getTop10ForCategory(categoryId: string): Promise<Business[]> {
+    const now = new Date();
     const businesses = await this.getPublicBusinesses({ categoryId });
 
-    const priority = businesses.filter(b =>
-      b.packageId === 'priority' && b.paymentStatus === 'paid'
-    );
-
-    // Sort alphabetically by name
-    priority.sort((a, b) => a.name.localeCompare(b.name));
-
-    // Cap strictly at 10 items
-    return priority.slice(0, 10);
+    const premium = businesses.filter((b) => getEffectiveEntitlement(b, now).canUsePremiumFeatures);
+    return premium.slice(0, 10);
   },
 
   /**
-   * Get featured priority businesses (clearly marked)
+   * Get featured active Premium businesses (clearly marked with Premium/Featured badge).
    */
   async getFeaturedSponsored(limit = 6): Promise<Business[]> {
+    const now = new Date();
     const businesses = await this.getPublicBusinesses();
-    const featured = businesses.filter(b =>
-      b.packageId === 'priority' && b.paymentStatus === 'paid'
-    );
+    const featured = businesses.filter((b) => getEffectiveEntitlement(b, now).canUsePremiumFeatures);
     return featured.slice(0, limit);
   },
 
@@ -209,15 +196,21 @@ export const BusinessService = {
   },
 
   /**
-   * Record interaction analytics
+   * Record granular interaction analytics (views, call clicks, WhatsApp clicks, maps clicks)
    */
-  async recordInteraction(businessId: string, type: 'view' | 'click'): Promise<void> {
+  async recordInteraction(
+    businessId: string,
+    type: 'view' | 'click' | 'call' | 'whatsapp' | 'maps'
+  ): Promise<void> {
     const biz = await StorageService.getBusinessByIdOrSlug(businessId);
     if (!biz) return;
     if (type === 'view') {
       biz.viewCount = (biz.viewCount || 0) + 1;
     } else {
       biz.clickCount = (biz.clickCount || 0) + 1;
+      if (type === 'call') biz.callClicks = (biz.callClicks || 0) + 1;
+      if (type === 'whatsapp') biz.whatsappClicks = (biz.whatsappClicks || 0) + 1;
+      if (type === 'maps') biz.mapsClicks = (biz.mapsClicks || 0) + 1;
     }
     await StorageService.saveBusiness(biz);
   },

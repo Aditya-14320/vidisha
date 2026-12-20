@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
   MapPin,
   ArrowRight,
   X,
   LayoutGrid,
-  ChevronDown
+  ChevronDown,
+  Plus,
+  Building2
 } from 'lucide-react';
-import { Business, Category } from '../../types';
+import { BRAND_NAME, BRAND_TAGLINE, Business, Category } from '../../types';
 import { StorageService } from '../../services/storageService';
 import { isBusinessPublished, getCategoryCanonicalPath } from '../../utils/seoHelpers';
 
@@ -31,22 +33,20 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
     'Durga Nagar',
     'Khariphatak',
     'Madhavganj',
-    'Sherpura',
     'Tilak Chowk',
     'Bada Bazar',
-    'Ahmedpur Road',
     'Civil Lines',
-    'Venkatesh Market',
-    'Neem Tal'
   ]);
 
   useEffect(() => {
     StorageService.getBusinesses({ onlyApproved: true }).then(setAllBusinesses).catch(console.warn);
-    StorageService.getLocalities().then(locs => {
-      if (locs && locs.length > 0) {
-        setLocalitiesList(locs.filter(l => l !== 'Other / Outskirts'));
-      }
-    }).catch(console.warn);
+    StorageService.getLocalities()
+      .then((locs) => {
+        if (locs && locs.length > 0) {
+          setLocalitiesList(locs.filter((l) => l !== 'Other / Outskirts'));
+        }
+      })
+      .catch(console.warn);
 
     const handleClickOutside = (event: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
@@ -62,12 +62,13 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
     if (val.trim().length >= 2) {
       const q = val.toLowerCase().trim();
       const matches = allBusinesses
-        .filter(b => isBusinessPublished(b))
-        .filter(b =>
-          b.name.toLowerCase().includes(q) ||
-          b.categoryName.toLowerCase().includes(q) ||
-          b.locality.toLowerCase().includes(q) ||
-          b.services?.some(s => s.toLowerCase().includes(q))
+        .filter((b) => isBusinessPublished(b))
+        .filter(
+          (b) =>
+            b.name.toLowerCase().includes(q) ||
+            b.categoryName.toLowerCase().includes(q) ||
+            b.locality.toLowerCase().includes(q) ||
+            b.services?.some((s) => s.toLowerCase().includes(q))
         )
         .slice(0, 5);
       setSuggestions(matches);
@@ -93,197 +94,208 @@ export const SearchBanner: React.FC<SearchBannerProps> = ({ categories }) => {
     navigate(`/business/${biz.slug}`);
   };
 
-  const topSearches = [
-    { label: 'Restaurant', icon: '🍽️', categorySlug: 'restaurants-and-cafes', categoryId: 'cat-restaurants' },
-    { label: 'Coaching', icon: '📚', categorySlug: 'coaching-centres', categoryId: 'cat-coaching' },
-    { label: 'Doctors', icon: '🩺', categorySlug: 'doctors-and-dentists', categoryId: 'cat-doctors' },
-    { label: 'Gym', icon: '💪', categorySlug: 'gyms-and-fitness', categoryId: 'cat-gyms' }
+  const quickCategories = [
+    { label: 'Restaurants', categoryId: 'cat-restaurants', categorySlug: 'restaurants-and-cafes' },
+    { label: 'Doctors', categoryId: 'cat-doctors', categorySlug: 'doctors-and-dentists' },
+    { label: 'Hotels', categoryId: 'cat-hotels', categorySlug: 'hotels-and-resorts' },
+    { label: 'Coaching', categoryId: 'cat-coaching', categorySlug: 'coaching-centres' },
+    { label: 'Gyms', categoryId: 'cat-gyms', categorySlug: 'gyms-and-fitness' },
   ];
 
   return (
-    <div className="relative w-full overflow-hidden mb-8 sm:mb-12">
-      {/* Hero Section Container matching reference screenshot */}
-      <div className="relative min-h-[460px] sm:min-h-[520px] rounded-3xl overflow-hidden p-6 sm:p-10 md:p-12 border border-[#2a2416] shadow-2xl flex flex-col justify-between">
-        
-        {/* Background Image of Ancient Indian Carved Temple with warm sunset lighting (optimized LCP img) */}
+    <section className="w-full">
+      {/* 2. HERO SECTION — Single Authentic Sanchi Stupa Photograph */}
+      <div className="relative w-full min-h-[420px] sm:min-h-[480px] lg:min-h-[520px] bg-navy-900 overflow-hidden flex items-center">
         <img
-          src="https://images.unsplash.com/photo-1548013146-72479768bada?w=1600&auto=format&fit=crop&q=85"
-          alt="Vidisha heritage architecture backdrop"
+          src="/images/sanchi-stupa.jpg"
+          alt="Sanchi Stupa, Madhya Pradesh – VidishaCity Business local discovery identity"
           width={1600}
-          height={900}
+          height={1067}
           fetchPriority="high"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 scale-105 pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover object-[center_45%] pointer-events-none"
         />
 
-        {/* Cinematic dark luxury gradients matching screenshot (sky fade & bottom dark fade) */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0d0d0d]/85 via-[#0d0d0d]/60 to-[#0d0d0d] pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0d]/90 via-[#0d0d0d]/40 to-transparent pointer-events-none" />
+        {/* Refined deep-navy scrim for crisp readability without heavy gradients */}
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/92 via-navy-900/75 to-navy-900/35 pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-navy-950/60 to-transparent pointer-events-none" />
 
-        {/* Content Top: Typography matching screenshot */}
-        <div className="relative z-10 max-w-2xl text-left pt-2 sm:pt-4">
-          <h1 className="text-white font-serif italic text-2xl sm:text-3xl md:text-4xl font-normal tracking-wide leading-snug drop-shadow-md">
-            Discover Exceptional<br />
-            Local Businesses in<span className="sr-only"> Vidisha, Madhya Pradesh</span>
-          </h1>
-          
-          <div className="text-gold-400 font-script text-6xl sm:text-7xl md:text-8xl leading-none my-1 drop-shadow-[0_4px_20px_rgba(212,168,49,0.4)] select-none" aria-hidden="true">
-            Vidisha
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14 sm:py-20 pb-20 sm:pb-24">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-gold-400/40 text-gold-300 text-[11px] font-semibold uppercase tracking-widest mb-4">
+              <Building2 className="w-3.5 h-3.5 text-gold-400" />
+              <span>{BRAND_NAME}</span>
+            </div>
+
+            <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-bold text-white tracking-tight leading-[1.12]">
+              Discover Vidisha, Locally.
+            </h1>
+
+            <p className="text-gold-300 text-sm sm:text-base font-semibold mt-3 tracking-wide">
+              {BRAND_TAGLINE}
+            </p>
+
+            <p className="text-ivory-100/90 text-sm sm:text-base max-w-xl mt-3 leading-relaxed">
+              Discover the best shops, restaurants, hotels, professionals and local services in Vidisha.
+            </p>
+
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-7">
+              <Link
+                to="/search"
+                className="inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-sm shadow-sm transition-colors"
+              >
+                <span>Explore Businesses</span>
+                <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+              </Link>
+              <Link
+                to="/list-your-business"
+                className="inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold text-sm backdrop-blur-sm transition-colors"
+              >
+                <Plus className="w-4 h-4 text-gold-300 stroke-[2.5]" />
+                <span>List Your Business</span>
+              </Link>
+            </div>
           </div>
-
-          <p className="text-xs sm:text-sm text-[#e4e4e7] max-w-lg mt-3 leading-relaxed drop-shadow-sm font-normal">
-            A meticulously curated index of verified jewelers, fine dining, healthcare practitioners, boutique retail, and trade services.
-          </p>
         </div>
+      </div>
 
-        {/* Content Bottom: Search Form & Filters */}
-        <div ref={searchContainerRef} className="relative z-10 w-full max-w-2xl mt-8">
-          <form
-            onSubmit={handleSearchSubmit}
-            className="space-y-3"
-          >
-            {/* Top rounded search bar with circular gold arrow button */}
-            <div className="relative flex items-center bg-[#f5ede3] rounded-full p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.7)] border border-white/20">
-              <Search className="w-5 h-5 text-[#4a4a4a] ml-3.5 shrink-0" />
+      {/* 3. PROMINENT BUSINESS SEARCH BAR */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-14 relative z-20 mb-10 sm:mb-14">
+        <div
+          ref={searchContainerRef}
+          className="bg-white rounded-2xl border border-ivory-300 shadow-luxury p-3.5 sm:p-5 relative"
+        >
+          <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3">
+            {/* Business Name Input */}
+            <div className="md:col-span-5 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 focus-within:bg-white transition-colors px-3.5 h-12">
+              <Search className="w-4 h-4 text-slate-400 shrink-0 mr-2.5" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => handleQueryChange(e.target.value)}
                 onFocus={() => query.trim().length >= 2 && setShowSuggestions(true)}
-                placeholder="Search sweets, physicians, chanderi saree..."
-                className="w-full text-xs sm:text-sm font-medium focus:outline-none placeholder-[#737373] bg-transparent text-[#18181b] px-3"
+                placeholder="Search business name, shop, service..."
+                aria-label="Search businesses by name"
+                className="w-full text-sm font-medium focus:outline-none placeholder-slate-400 bg-transparent text-navy-900"
               />
               {query && (
                 <button
                   type="button"
-                  onClick={() => { setQuery(''); setSuggestions([]); }}
-                  className="p-1 text-[#525252] hover:text-[#18181b] transition-colors"
+                  onClick={() => {
+                    setQuery('');
+                    setSuggestions([]);
+                    setShowSuggestions(false);
+                  }}
+                  className="p-1 text-slate-400 hover:text-navy-900"
+                  aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
                 </button>
               )}
-              {/* Circular Gold Search/Arrow Button */}
+            </div>
+
+            {/* Category Selector */}
+            <div className="md:col-span-3 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 px-3 h-12">
+              <LayoutGrid className="w-4 h-4 text-gold-600 shrink-0 mr-2" />
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                aria-label="Filter by category"
+                className="w-full text-sm font-medium focus:outline-none bg-transparent text-navy-900 appearance-none cursor-pointer pr-5 truncate h-full"
+              >
+                <option value="">All Categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 pointer-events-none" />
+            </div>
+
+            {/* Locality Selector */}
+            <div className="md:col-span-2 relative flex items-center bg-ivory-100 rounded-xl border border-ivory-300 focus-within:border-navy-900 px-3 h-12">
+              <MapPin className="w-4 h-4 text-gold-600 shrink-0 mr-1.5" />
+              <select
+                value={selectedLocality}
+                onChange={(e) => setSelectedLocality(e.target.value)}
+                aria-label="Filter by locality"
+                className="w-full text-sm font-medium focus:outline-none bg-transparent text-navy-900 appearance-none cursor-pointer pr-5 truncate h-full"
+              >
+                <option value="">All Areas</option>
+                {localitiesList.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 pointer-events-none" />
+            </div>
+
+            {/* Search Button */}
+            <div className="md:col-span-2">
               <button
                 type="submit"
-                aria-label="Search"
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-br from-gold-500 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-dark-950 flex items-center justify-center shrink-0 shadow-md transition-transform duration-200 active:scale-95"
+                className="w-full h-12 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm flex items-center justify-center space-x-1.5 shadow-sm transition-colors"
               >
-                <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+                <Search className="w-4 h-4 text-gold-400" />
+                <span>Search</span>
               </button>
             </div>
-
-            {/* Filter Row: Category & Locality rounded dropdown pills matching screenshot */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {/* Category Pill */}
-              <div className="relative flex items-center bg-[#1a1a1e]/90 backdrop-blur-md rounded-2xl sm:rounded-full px-3.5 py-2.5 border border-[#333338] shadow-md hover:border-gold-500/50 transition-colors">
-                <LayoutGrid className="w-4 h-4 text-gold-400 shrink-0 mr-2" />
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full text-xs font-medium focus:outline-none bg-transparent text-white appearance-none cursor-pointer pr-4 truncate"
-                >
-                  <option value="" className="bg-[#18181c] text-white">All Categories</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id} className="bg-[#18181c] text-white">
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#a1a1aa] absolute right-3 pointer-events-none" />
-              </div>
-
-              {/* Locality Pill */}
-              <div className="relative flex items-center bg-[#1a1a1e]/90 backdrop-blur-md rounded-2xl sm:rounded-full px-3.5 py-2.5 border border-[#333338] shadow-md hover:border-gold-500/50 transition-colors">
-                <MapPin className="w-4 h-4 text-gold-400 shrink-0 mr-2" />
-                <select
-                  value={selectedLocality}
-                  onChange={(e) => setSelectedLocality(e.target.value)}
-                  className="w-full text-xs font-medium focus:outline-none bg-transparent text-white appearance-none cursor-pointer pr-4 truncate"
-                >
-                  <option value="" className="bg-[#18181c] text-white">All Localities</option>
-                  {localitiesList.map((loc) => (
-                    <option key={loc} value={loc} className="bg-[#18181c] text-white">
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#a1a1aa] absolute right-3 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Explore Button: Full-width gold gradient pill matching reference screenshot */}
-            <button
-              type="submit"
-              className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#c9962a] via-[#d4a831] to-[#e6b84a] hover:from-[#d4a831] hover:to-[#f0c060] text-dark-950 font-bold text-sm shadow-[0_4px_20px_rgba(212,168,49,0.35)] flex items-center justify-center space-x-2 transition-transform duration-200 active:scale-98"
-            >
-              <span className="tracking-wide">Explore</span>
-              <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-            </button>
           </form>
 
-          {/* Autosuggestions Dropdown */}
+          {/* Quick Category Pills */}
+          <div className="flex flex-wrap items-center gap-2 mt-3.5 pt-3 border-t border-ivory-200 text-xs">
+            <span className="text-slate-500 font-medium mr-1">Popular:</span>
+            {quickCategories.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  const matched = categories.find(
+                    (c) => c.id === item.categoryId || c.slug === item.categorySlug
+                  );
+                  if (matched) {
+                    navigate(getCategoryCanonicalPath(matched));
+                  } else {
+                    navigate(`/search?q=${encodeURIComponent(item.label)}`);
+                  }
+                }}
+                className="px-3 py-1 rounded-full bg-ivory-100 hover:bg-navy-900 text-navy-900 hover:text-white border border-ivory-300 font-medium transition-colors"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Live Search Suggestions Dropdown */}
           {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute top-14 left-0 right-0 bg-[#161619] rounded-2xl shadow-2xl border border-gold-500/30 overflow-hidden z-50 text-left">
-              <div className="p-2.5 text-[10px] font-bold uppercase tracking-wider text-gold-400/90 border-b border-[#282830] bg-[#1a1a20] px-4 flex items-center justify-between">
-                <span>Matching Verified Establishments</span>
-                <span className="text-gold-300 font-semibold">{suggestions.length} Found</span>
+            <div className="absolute left-3.5 right-3.5 top-[66px] sm:top-[76px] bg-white rounded-xl shadow-2xl border border-ivory-300 overflow-hidden z-50">
+              <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-ivory-100 border-b border-ivory-200 flex items-center justify-between">
+                <span>Matching Businesses in Vidisha</span>
+                <span className="text-gold-700">{suggestions.length} Found</span>
               </div>
               {suggestions.map((biz) => (
                 <button
                   key={biz.id}
                   type="button"
                   onClick={() => selectSuggestion(biz)}
-                  className="w-full px-4 py-3 flex items-center justify-between hover:bg-[#202026] text-white transition-colors border-b border-[#222228] last:border-b-0 group"
+                  className="w-full px-4 py-3 flex items-center justify-between hover:bg-ivory-100 transition-colors border-b border-ivory-200 last:border-b-0 text-left"
                 >
-                  <div className="flex items-center space-x-3.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#282830] text-gold-400 flex items-center justify-center text-xs font-bold border border-gold-500/20">
-                      {biz.name.charAt(0)}
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-semibold text-white group-hover:text-gold-400 transition-colors line-clamp-1">{biz.name}</p>
-                      <p className="text-xs text-[#a1a1aa]">{biz.categoryName} • <span className="text-gold-300 font-medium">{biz.locality}</span></p>
-                    </div>
+                  <div className="min-w-0 pr-3">
+                    <p className="text-sm font-semibold text-navy-900 truncate">{biz.name}</p>
+                    <p className="text-xs text-slate-500 truncate">
+                      {biz.categoryName} • <span className="text-gold-700 font-medium">{biz.locality}</span>
+                    </p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#71717a] group-hover:text-gold-400 group-hover:translate-x-1 transition-all" />
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
               ))}
             </div>
           )}
         </div>
       </div>
-
-      {/* Top Searches Section matching screenshot below the hero */}
-      <div className="mt-8 text-center">
-        {/* Gold fire icon and title */}
-        <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-[#161619] border border-[#2e2e36] text-white text-sm font-serif mb-4 shadow-sm">
-          <span className="text-base">🔥</span>
-          <span className="font-semibold tracking-wide">Top Searches</span>
-        </div>
-
-        {/* Search Pills matching screenshot */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-3xl mx-auto">
-          {topSearches.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => {
-                const matched = categories.find(c => c.id === item.categoryId || c.slug === item.categorySlug);
-                if (matched) {
-                  navigate(getCategoryCanonicalPath(matched));
-                } else {
-                  setQuery(item.label);
-                  const params = new URLSearchParams({ q: item.label });
-                  navigate(`/search?${params.toString()}`);
-                }
-              }}
-              className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-[#18181c] hover:bg-[#222228] text-white border border-[#2e2e34] hover:border-gold-500/40 transition-all duration-200 text-xs font-medium shadow-sm active:scale-95"
-            >
-              <span>{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+    </section>
   );
 };

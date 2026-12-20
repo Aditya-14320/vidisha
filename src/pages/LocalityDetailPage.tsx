@@ -93,7 +93,7 @@ export const LocalityDetailPage: React.FC = () => {
   const canonicalPath = getLocalityCanonicalPath(activeConfig.slug);
   const seoTitle =
     activeConfig.seoTitle?.trim() ||
-    `${activeConfig.name} Vidisha – Verified Shops & Businesses | Vidisha City`;
+    `${activeConfig.name} Vidisha – Verified Shops & Businesses | VIDISHACITY BUSINESS`;
   const seoDescription =
     activeConfig.seoDescription?.trim() ||
     `Discover verified shops, services, clinics, and local businesses in ${activeConfig.name}, Vidisha (MP ${activeConfig.pincode || '464001'}).`;
@@ -128,7 +128,7 @@ export const LocalityDetailPage: React.FC = () => {
     .slice(0, 10);
 
   return (
-    <div className="min-h-screen bg-[#0d0d0d] text-white">
+    <div className="min-h-screen bg-ivory-100 text-navy-900">
       <SEOHead
         title={seoTitle}
         description={seoDescription}
@@ -148,16 +148,16 @@ export const LocalityDetailPage: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
         {/* Visible Semantic Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-6 flex items-center space-x-2 text-xs text-[#a1a1aa]">
+        <nav aria-label="Breadcrumb" className="mb-6 flex items-center space-x-2 text-xs text-slate-600">
           {breadcrumbItems.map((item, idx) => (
             <React.Fragment key={item.url}>
-              {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#52525c]" />}
+              {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400" />}
               {idx === breadcrumbItems.length - 1 ? (
-                <span className="font-semibold text-gold-400" aria-current="page">
+                <span className="font-semibold text-gold-700" aria-current="page">
                   {item.name}
                 </span>
               ) : (
-                <Link to={item.url} className="hover:text-white transition-colors">
+                <Link to={item.url} className="hover:text-navy-900 transition-colors">
                   {item.name}
                 </Link>
               )}
@@ -168,29 +168,29 @@ export const LocalityDetailPage: React.FC = () => {
         {/* Locality Hero */}
         <header className="relative overflow-hidden bg-gradient-to-br from-[#181820] via-[#141418] to-[#1a1a24] rounded-3xl p-6 sm:p-10 border border-gold-500/30 shadow-[0_12px_45px_rgba(0,0,0,0.7)] mb-10">
           <div className="relative z-10 max-w-3xl">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#101014] border border-gold-500/40 text-gold-400 text-xs font-bold uppercase tracking-wider mb-4">
-              <MapPin className="w-4 h-4 text-gold-400" />
+            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#101014] border border-gold-500/40 text-gold-700 text-xs font-bold uppercase tracking-wider mb-4">
+              <MapPin className="w-4 h-4 text-gold-700" />
               <span>Vidisha Locality Guide • PIN {activeConfig.pincode || '464001'}</span>
             </div>
 
-            <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-4">
+            <h1 className="font-serif text-2xl sm:text-4xl lg:text-5xl font-bold text-navy-900 tracking-tight leading-tight mb-4">
               {h1Text}
             </h1>
 
-            <p className="text-sm sm:text-base text-[#d4d4d8] leading-relaxed font-light mb-6">
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-light mb-6">
               {introText}
             </p>
 
             {activeConfig.landmarks && activeConfig.landmarks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#a1a1aa] pt-4 border-t border-[#2a2a34]">
-                <span className="inline-flex items-center space-x-1 text-gold-400 font-semibold">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 pt-4 border-t border-ivory-300">
+                <span className="inline-flex items-center space-x-1 text-gold-700 font-semibold">
                   <Navigation className="w-3.5 h-3.5" />
                   <span>Key Landmarks:</span>
                 </span>
                 {activeConfig.landmarks.map((lm) => (
                   <span
                     key={lm}
-                    className="px-2.5 py-1 rounded-full bg-[#101014] border border-[#2a2a34] text-[#d4d4d8]"
+                    className="px-2.5 py-1 rounded-full bg-[#101014] border border-ivory-300 text-slate-700"
                   >
                     {lm}
                   </span>
@@ -202,9 +202,9 @@ export const LocalityDetailPage: React.FC = () => {
 
         {/* Category Filter Bar */}
         {categoriesPresent.length > 0 && (
-          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#141418] p-4 rounded-2xl border border-[#26262e]">
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-ivory-300">
             <div className="flex items-center space-x-2 text-xs font-bold text-slate-300">
-              <Filter className="w-4 h-4 text-gold-400" />
+              <Filter className="w-4 h-4 text-gold-700" />
               <span>Filter {activeConfig.name} by Category:</span>
             </div>
 
@@ -214,7 +214,7 @@ export const LocalityDetailPage: React.FC = () => {
                 onClick={() => setSelectedCategory('all')}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   selectedCategory === 'all'
-                    ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 shadow-md'
+                    ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-navy-950 shadow-md'
                     : 'bg-[#1e1e26] text-slate-300 hover:bg-[#282834]'
                 }`}
               >
@@ -229,7 +229,7 @@ export const LocalityDetailPage: React.FC = () => {
                     onClick={() => setSelectedCategory(cat.id)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       selectedCategory === cat.id
-                        ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 shadow-md'
+                        ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-navy-950 shadow-md'
                         : 'bg-[#1e1e26] text-slate-300 hover:bg-[#282834]'
                     }`}
                   >
@@ -243,12 +243,12 @@ export const LocalityDetailPage: React.FC = () => {
 
         {/* Businesses Grid */}
         <section className="mb-14" aria-labelledby="locality-listings-heading">
-          <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#24242a]">
+          <div className="flex items-center justify-between mb-6 pb-3 border-b border-ivory-200">
             <div>
-              <h2 id="locality-listings-heading" className="font-serif text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <h2 id="locality-listings-heading" className="font-serif text-xl sm:text-2xl font-bold text-navy-900 tracking-tight">
                 Verified Businesses in {activeConfig.name}
               </h2>
-              <p className="text-xs text-[#a1a1aa] font-light mt-0.5">
+              <p className="text-xs text-slate-600 font-light mt-0.5">
                 Showing {filteredBusinesses.length}{' '}
                 {filteredBusinesses.length === 1 ? 'published business' : 'published businesses'}
               </p>
@@ -256,7 +256,7 @@ export const LocalityDetailPage: React.FC = () => {
 
             <Link
               to="/list-your-business"
-              className="text-xs font-bold text-gold-400 hover:text-gold-300 inline-flex items-center space-x-1"
+              className="text-xs font-bold text-gold-700 hover:text-gold-800 inline-flex items-center space-x-1"
             >
               <span>List Your Shop Here</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -270,19 +270,19 @@ export const LocalityDetailPage: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div className="p-12 text-center bg-[#141418] rounded-3xl border border-[#24242e] text-[#a1a1aa] space-y-4">
-              <Building2 className="w-12 h-12 text-gold-400/50 mx-auto" />
+            <div className="p-12 text-center bg-white rounded-3xl border border-[#24242e] text-slate-600 space-y-4">
+              <Building2 className="w-12 h-12 text-gold-700/50 mx-auto" />
               <div className="max-w-md mx-auto">
-                <h3 className="font-serif text-lg font-bold text-white mb-1">
+                <h3 className="font-serif text-lg font-bold text-navy-900 mb-1">
                   No Published Listings in {activeConfig.name} Yet
                 </h3>
-                <p className="text-xs text-[#a1a1aa] leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   Are you a business owner operating in {activeConfig.name}, Vidisha? Submit your verified listing so local customers can discover your shop.
                 </p>
               </div>
               <Link
                 to="/list-your-business"
-                className="inline-block px-5 py-2.5 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 font-bold text-xs shadow-md"
+                className="inline-block px-5 py-2.5 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 text-navy-950 font-bold text-xs shadow-md"
               >
                 Register Your Business in {activeConfig.name}
               </Link>
@@ -292,9 +292,9 @@ export const LocalityDetailPage: React.FC = () => {
 
         {/* Internal Links: Categories in this locality + Other Vidisha Localities */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="p-6 bg-[#141418] rounded-3xl border border-[#26262e]">
-            <h2 className="font-serif text-lg font-bold text-white mb-3 flex items-center space-x-2">
-              <ShieldCheck className="w-4 h-4 text-gold-400" />
+          <div className="p-6 bg-white rounded-3xl border border-ivory-300">
+            <h2 className="font-serif text-lg font-bold text-navy-900 mb-3 flex items-center space-x-2">
+              <ShieldCheck className="w-4 h-4 text-gold-700" />
               <span>Browse Categories Across Vidisha</span>
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -315,7 +315,7 @@ export const LocalityDetailPage: React.FC = () => {
                 <Link
                   key={item.url}
                   to={item.url}
-                  className="px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#d4d4d8] border border-[#2e2e3a] transition-all"
+                  className="px-3.5 py-2 rounded-xl bg-ivory-200 hover:bg-gold-500 hover:text-navy-950 text-xs font-semibold text-slate-700 border border-[#2e2e3a] transition-all"
                 >
                   {item.label}
                 </Link>
@@ -323,9 +323,9 @@ export const LocalityDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-6 bg-[#141418] rounded-3xl border border-[#26262e]">
-            <h2 className="font-serif text-lg font-bold text-white mb-3 flex items-center space-x-2">
-              <MapPin className="w-4 h-4 text-gold-400" />
+          <div className="p-6 bg-white rounded-3xl border border-ivory-300">
+            <h2 className="font-serif text-lg font-bold text-navy-900 mb-3 flex items-center space-x-2">
+              <MapPin className="w-4 h-4 text-gold-700" />
               <span>Other Vidisha Localities</span>
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -333,14 +333,14 @@ export const LocalityDetailPage: React.FC = () => {
                 <Link
                   key={loc.slug}
                   to={getLocalityCanonicalPath(loc.slug)}
-                  className="px-3.5 py-2 rounded-xl bg-[#1a1a22] hover:bg-gold-500 hover:text-dark-950 text-xs font-semibold text-[#d4d4d8] border border-[#2e2e3a] transition-all"
+                  className="px-3.5 py-2 rounded-xl bg-ivory-200 hover:bg-gold-500 hover:text-navy-950 text-xs font-semibold text-slate-700 border border-[#2e2e3a] transition-all"
                 >
                   {loc.name}
                 </Link>
               ))}
               <Link
                 to="/localities"
-                className="px-3.5 py-2 rounded-xl bg-[#1a1a22] text-gold-400 hover:underline text-xs font-semibold border border-[#2e2e3a]"
+                className="px-3.5 py-2 rounded-xl bg-ivory-200 text-gold-700 hover:underline text-xs font-semibold border border-[#2e2e3a]"
               >
                 All Vidisha Localities →
               </Link>

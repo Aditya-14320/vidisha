@@ -75,7 +75,7 @@ export const BannerDisplay: React.FC<BannerDisplayProps> = ({ placement, classNa
         return (
           <div
             key={banner.id}
-            className={`relative group overflow-hidden rounded-3xl border border-[#26262e] shadow-[0_8px_30px_rgba(0,0,0,0.6)] transition-all hover:border-gold-500/50 ${
+            className={`relative group overflow-hidden rounded-2xl border border-ivory-300 shadow-card transition-all hover:border-gold-400 ${
               isHero ? 'mb-6' : isMid ? 'mb-5' : 'mb-4'
             }`}
           >
@@ -134,7 +134,7 @@ export const BannerDisplay: React.FC<BannerDisplayProps> = ({ placement, classNa
                 <div
                   className={`relative w-full ${
                     isHero ? 'p-6 sm:p-10' : 'p-5 sm:p-8'
-                  } bg-[#141418] text-white flex flex-col justify-between border border-[#2a2a34]`}
+                  } bg-navy-900 text-white flex flex-col justify-between`}
                 >
                   <div className="max-w-2xl">
                     <div className="flex items-center space-x-2 mb-2">
@@ -152,8 +152,8 @@ export const BannerDisplay: React.FC<BannerDisplayProps> = ({ placement, classNa
                     )}
                   </div>
                   <div className="mt-4 sm:mt-6 flex items-center justify-between pt-3 border-t border-[#24242e]">
-                    <span className="text-[11px] sm:text-xs font-medium text-gold-400/80">
-                      Vidisha City Verified Commercial Partner
+                    <span className="text-[11px] sm:text-xs font-medium text-gold-300">
+                      VIDISHACITY BUSINESS Sponsored Partner
                     </span>
                     <span className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 font-bold text-xs group-hover:from-gold-400 group-hover:to-gold-500 transition-colors shadow">
                       <span>Explore</span>

@@ -74,42 +74,42 @@ export const SearchPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
       <SEOHead
-        title="Search Vidisha City Directory | Vidisha City"
+        title="Search VIDISHACITY BUSINESS | VIDISHACITY BUSINESS"
         description="Search verified shops, restaurants, clinics, and services across Vidisha, Madhya Pradesh."
         canonical="/search"
         noIndex={true}
       />
       {/* Search Header */}
       <div className="mb-8">
-        <div className="inline-flex items-center space-x-1.5 text-gold-400 text-xs font-semibold uppercase tracking-wider mb-2">
+        <div className="inline-flex items-center space-x-1.5 text-gold-700 text-xs font-semibold uppercase tracking-wider mb-2">
           <Search className="w-3.5 h-3.5" />
           <span>Full Directory</span>
         </div>
-        <h1 className="font-serif text-2xl sm:text-4xl font-bold text-white tracking-tight mb-1">
-          Search Vidisha City Directory
+        <h1 className="font-serif text-2xl sm:text-4xl font-bold text-navy-900 tracking-tight mb-1">
+          Search VIDISHACITY BUSINESS
         </h1>
-        <p className="text-sm text-[#a1a1aa] font-light">
+        <p className="text-sm text-slate-600 font-light">
           Find verified establishments across all categories and localities in Vidisha.
         </p>
       </div>
 
       {/* Main Filter Bar */}
-      <div className="bg-[#141417] rounded-3xl p-5 sm:p-6 border border-[#26262e] shadow-[0_8px_30px_rgba(0,0,0,0.6)] mb-8 space-y-4">
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-300 shadow-[0_8px_30px_rgba(0,0,0,0.6)] mb-8 space-y-4">
         {/* Top search input row */}
         <div className="flex flex-col md:flex-row gap-3">
           <div className="flex-1 relative">
-            <Search className="w-5 h-5 text-[#71717a] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by business name, services, products, or keyword..."
-              className="w-full pl-11 pr-4 py-2.5 text-sm rounded-full border border-[#2e2e38] focus:outline-none focus:border-gold-500 bg-[#1c1c22] text-white placeholder-[#71717a] transition-colors"
+              className="w-full pl-11 pr-4 py-2.5 text-sm rounded-full border border-ivory-300 focus:outline-none focus:border-gold-500 bg-ivory-200 text-navy-900 placeholder-slate-400 transition-colors"
             />
             {query && (
               <button
                 onClick={() => setQuery('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-white transition-colors"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-navy-900 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -120,11 +120,11 @@ export const SearchPage: React.FC = () => {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full py-2.5 px-3 text-sm rounded-full border border-[#2e2e38] focus:outline-none focus:border-gold-500 bg-[#1c1c22] text-white cursor-pointer"
+              className="w-full py-2.5 px-3 text-sm rounded-full border border-ivory-300 focus:outline-none focus:border-gold-500 bg-ivory-200 text-navy-900 cursor-pointer"
             >
-              <option value="" className="bg-[#18181c]">All Categories</option>
+              <option value="" className="bg-ivory-100">All Categories</option>
               {categories.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[#18181c]">{c.name}</option>
+                <option key={c.id} value={c.id} className="bg-ivory-100">{c.name}</option>
               ))}
             </select>
           </div>
@@ -133,25 +133,25 @@ export const SearchPage: React.FC = () => {
             <select
               value={selectedLocality}
               onChange={(e) => setSelectedLocality(e.target.value)}
-              className="w-full py-2.5 px-3 text-sm rounded-full border border-[#2e2e38] focus:outline-none focus:border-gold-500 bg-[#1c1c22] text-white cursor-pointer"
+              className="w-full py-2.5 px-3 text-sm rounded-full border border-ivory-300 focus:outline-none focus:border-gold-500 bg-ivory-200 text-navy-900 cursor-pointer"
             >
-              <option value="" className="bg-[#18181c]">All Localities</option>
+              <option value="" className="bg-ivory-100">All Localities</option>
               {vidishaLocalities.map((loc) => (
-                <option key={loc} value={loc} className="bg-[#18181c]">{loc}</option>
+                <option key={loc} value={loc} className="bg-ivory-100">{loc}</option>
               ))}
             </select>
           </div>
         </div>
 
         {/* Second Filter Badges Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#222228] text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-ivory-200 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setOnlySponsored(!onlySponsored)}
               className={`px-3 py-1.5 rounded-full font-bold flex items-center space-x-1.5 transition-all ${
                 onlySponsored
-                  ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 shadow-sm'
-                  : 'bg-[#1c1c22] text-[#d4d4d8] border border-[#2e2e38] hover:border-gold-500/40'
+                  ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-navy-950 shadow-sm'
+                  : 'bg-ivory-200 text-slate-700 border border-ivory-300 hover:border-gold-500/40'
               }`}
             >
               <Sparkles className="w-3 h-3" />
@@ -173,8 +173,8 @@ export const SearchPage: React.FC = () => {
 
       {/* Results Header */}
       <div className="flex items-center justify-between mb-6">
-        <p className="text-sm font-medium text-[#a1a1aa]">
-          Showing <span className="text-gold-400 font-bold">{results.length}</span> verified{results.length === 1 ? ' result' : ' results'}
+        <p className="text-sm font-medium text-slate-600">
+          Showing <span className="text-gold-700 font-bold">{results.length}</span> verified{results.length === 1 ? ' result' : ' results'}
         </p>
       </div>
 
@@ -186,17 +186,17 @@ export const SearchPage: React.FC = () => {
           ))}
         </div>
       ) : results.length === 0 ? (
-        <div className="bg-[#141417] rounded-3xl p-12 sm:p-16 text-center border border-[#26262e] max-w-lg mx-auto shadow-xl">
+        <div className="bg-white rounded-3xl p-12 sm:p-16 text-center border border-ivory-300 max-w-lg mx-auto shadow-xl">
           <AlertCircle className="w-14 h-14 text-gold-500/60 mx-auto mb-4" />
-          <h3 className="font-serif text-lg font-bold text-white mb-2">
+          <h3 className="font-serif text-lg font-bold text-navy-900 mb-2">
             No Matching Establishments Found
           </h3>
-          <p className="text-xs text-[#a1a1aa] mb-7 leading-relaxed font-light">
+          <p className="text-xs text-slate-600 mb-7 leading-relaxed font-light">
             We couldn't find any verified listings matching your search. Try broadening your locality or keywords.
           </p>
           <button
             onClick={clearAllFilters}
-            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 text-dark-950 font-bold text-xs shadow-md transition-colors"
+            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-gold-500 to-gold-600 text-navy-950 font-bold text-xs shadow-md transition-colors"
           >
             Clear All Filters
           </button>

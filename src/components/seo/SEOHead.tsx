@@ -18,10 +18,10 @@ export interface SEOHeadProps {
   noIndex?: boolean;
 }
 
-const DEFAULT_TITLE = 'Vidisha City – Discover Local Businesses in Vidisha, Madhya Pradesh';
+const DEFAULT_TITLE = 'VIDISHACITY BUSINESS – Connecting Vidisha with Local Businesses';
 const DEFAULT_DESC =
-  'Discover the best local businesses in Vidisha. Explore restaurants, hotels, doctors, coaching institutes, gyms and more with Vidisha City.';
-const DEFAULT_IMAGE = `${SITE_URL}/logo.png`;
+  'Connecting Vidisha with Local Businesses. Discover the best shops, restaurants, hotels, doctors, coaching classes, gyms and local services in Vidisha, Madhya Pradesh.';
+const DEFAULT_IMAGE = `${SITE_URL}/images/sanchi-stupa.jpg`;
 
 function setMetaTag(selector: string, attr: 'name' | 'property', attrValue: string, content: string) {
   let el = document.querySelector(selector) as HTMLMetaElement | null;
@@ -111,7 +111,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     setMetaTag('meta[property="og:description"]', 'property', 'og:description', description);
     setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
     setMetaTag('meta[property="og:image"]', 'property', 'og:image', ogImage);
-    setMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', 'Vidisha City');
+    setMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', 'VIDISHACITY BUSINESS');
     setMetaTag('meta[property="og:locale"]', 'property', 'og:locale', 'en_IN');
 
     // 6. Twitter Card Meta Tags

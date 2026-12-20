@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SEOHead } from '../../components/seo/SEOHead';
+import { BRAND_NAME } from '../../types';
 
 export const AdminLayout: React.FC = () => {
   const { currentUser, isAdmin, logout } = useAuth();
@@ -59,12 +60,12 @@ export const AdminLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row text-slate-900 admin-layout">
-      <SEOHead title="Admin Console – Vidisha City" noIndex={true} />
+      <SEOHead title={`Admin Console – ${BRAND_NAME}`} noIndex={true} />
       {/* Mobile Top Header for Admin */}
-      <div className="md:hidden bg-slate-900 text-white p-4 flex items-center justify-between sticky top-0 z-50">
+      <div className="md:hidden bg-navy-900 text-white p-4 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center space-x-2">
-          <Shield className="w-5 h-5 text-amber-400" />
-          <span className="font-bold text-sm tracking-tight">Vidisha Admin Console</span>
+          <Shield className="w-5 h-5 text-gold-400" />
+          <span className="font-bold text-sm tracking-tight">{BRAND_NAME} Admin</span>
         </div>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -88,11 +89,11 @@ export const AdminLayout: React.FC = () => {
               <img src="/logo.png" alt="Vidisha City Logo" className="w-full h-full object-contain rounded-full" />
             </div>
             <div>
-              <span className="font-black text-white text-base tracking-tight">
-                Vidisha<span className="text-amber-400">Admin</span>
+              <span className="font-black text-white text-sm tracking-tight">
+                VIDISHACITY <span className="text-gold-400">BUSINESS</span>
               </span>
-              <p className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">
-                Management Portal
+              <p className="text-[10px] text-gold-300 font-bold uppercase tracking-wider">
+                Admin Console
               </p>
             </div>
           </div>

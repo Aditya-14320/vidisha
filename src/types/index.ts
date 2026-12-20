@@ -1,50 +1,204 @@
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'changes_requested';
-export type PaymentStatus = 'unpaid' | 'paid' | 'pending_verification' | 'expired';
-export type ListingPackageId = 'basic' | 'free' | 'complete' | 'priority' | 'premium' | 'offer_campaign';
+export type PaymentStatus = 'unpaid' | 'paid' | 'pending_verification' | 'expired' | 'rejected';
+
+/**
+ * Active VidishaCity Business plans:
+ * - standard_lifetime: ₹499 one-time, lifetime validity (subject to platform operation & eligibility), 3 photos
+ * - premium_monthly: ₹349 subscription, 30 days validity, 6 photos
+ * - premium_yearly: ₹2,499 subscription, 365 days validity, 6 photos
+ *
+ * Legacy plan IDs ('complete', 'priority', 'basic', 'free', 'premium') are retained in the union
+ * strictly for backward compatibility with existing Firestore records.
+ */
+export type ActivePlanId = 'standard_lifetime' | 'premium_monthly' | 'premium_yearly';
+export type ListingPackageId =
+  | ActivePlanId
+  | 'basic'
+  | 'free'
+  | 'complete'
+  | 'priority'
+  | 'premium'
+  | 'offer_campaign';
+
+export type PremiumPlanId = 'premium_monthly' | 'premium_yearly';
+export type PremiumStatus = 'none' | 'active' | 'expired';
+
+export interface PlanDefinition {
+  id: ActivePlanId;
+  name: string;
+  shortName: string;
+  badgeLabel: string;
+  price: number;
+  billingType: 'one_time' | 'subscription';
+  billingLabel: string;
+  validityLabel: string;
+  validityDays: number | null; // null = lifetime
+  priceText: string;
+  photoLimit: number;
+  includesPermanentListing: boolean;
+  includesPremiumBadge: boolean;
+  includesPriorityPlacement: boolean;
+  includesFeaturedProfile: boolean;
+  includesOffersPromotion: boolean;
+  description: string;
+  features: string[];
+  isPopular?: boolean;
+}
+
+export const BRAND_NAME = 'VIDISHACITY BUSINESS';
+export const BRAND_SHORT_NAME = 'VidishaCity Business';
+export const BRAND_TAGLINE = 'Connecting Vidisha with Local Businesses.';
+
+export const BUSINESS_PLANS: Record<ActivePlanId, PlanDefinition> = {
+  standard_lifetime: {
+    id: 'standard_lifetime',
+    name: 'Standard Lifetime Listing',
+    shortName: 'Standard Lifetime',
+    badgeLabel: 'One-Time Payment',
+    price: 499,
+    billingType: 'one_time',
+    billingLabel: 'One-time',
+    validityLabel: 'Lifetime',
+    validityDays: null,
+    priceText: '₹499 One-time',
+    photoLimit: 3,
+    includesPermanentListing: true,
+    includesPremiumBadge: false,
+    includesPriorityPlacement: false,
+    includesFeaturedProfile: false,
+    includesOffersPromotion: false,
+    description:
+      'Permanent business listing with up to 3 photos, contact actions, Google Maps location, and a dedicated profile URL. Subject to continued platform operation and listing eligibility.',
+    features: [
+      'Permanent business listing',
+      'Maximum 3 business photos',
+      'Business name, category & description',
+      'Direct Phone Call & WhatsApp contact',
+      'Full business address & locality',
+      'Google Maps location directions',
+      'Opening hours & weekly off',
+      'Standard directory placement',
+      'Dedicated business profile URL',
+    ],
+  },
+  premium_monthly: {
+    id: 'premium_monthly',
+    name: 'Premium Monthly',
+    shortName: 'Premium Monthly',
+    badgeLabel: '30-Day Subscription',
+    price: 349,
+    billingType: 'subscription',
+    billingLabel: 'Subscription',
+    validityLabel: '30 Days',
+    validityDays: 30,
+    priceText: '₹349 / 30 days',
+    photoLimit: 6,
+    includesPermanentListing: false,
+    includesPremiumBadge: true,
+    includesPriorityPlacement: true,
+    includesFeaturedProfile: true,
+    includesOffersPromotion: true,
+    description:
+      'High-visibility 30-day Premium listing with 6 photos, Premium badge, priority placement, featured profile & offers promotion. Does not include permanent listing.',
+    features: [
+      'Business listing active for 30 days',
+      'Maximum 6 business photos',
+      'Premium badge on card & profile',
+      'Priority placement above Standard',
+      'Featured business profile',
+      'Offers & deals promotion',
+      'Enhanced local search visibility',
+      'Phone Call, WhatsApp & Google Maps',
+      'Business description & timings',
+    ],
+  },
+  premium_yearly: {
+    id: 'premium_yearly',
+    name: 'Premium Yearly',
+    shortName: 'Premium Yearly',
+    badgeLabel: 'Best Value • 365 Days',
+    price: 2499,
+    billingType: 'subscription',
+    billingLabel: 'Subscription',
+    validityLabel: '365 Days',
+    validityDays: 365,
+    priceText: '₹2,499 / 365 days',
+    photoLimit: 6,
+    includesPermanentListing: false,
+    includesPremiumBadge: true,
+    includesPriorityPlacement: true,
+    includesFeaturedProfile: true,
+    includesOffersPromotion: true,
+    description:
+      'Full-year Premium visibility for 365 days — save over ₹1,689 compared to monthly renewal. Includes 6 photos, Premium badge, priority placement & offers promotion. Does not include permanent listing.',
+    features: [
+      'Business listing active for 365 days',
+      'Maximum 6 business photos',
+      'Premium badge on card & profile',
+      'Priority placement above Standard',
+      'Featured business profile',
+      'Offers & deals promotion',
+      'Enhanced local search visibility',
+      'Phone Call, WhatsApp & Google Maps',
+      'Business description & timings',
+    ],
+    isPopular: true,
+  },
+};
+
+export const ACTIVE_PLAN_LIST: PlanDefinition[] = [
+  BUSINESS_PLANS.standard_lifetime,
+  BUSINESS_PLANS.premium_monthly,
+  BUSINESS_PLANS.premium_yearly,
+];
 
 export const PACKAGE_PHOTO_LIMITS: Record<string, number> = {
-  basic: 0,
-  free: 0,
+  standard_lifetime: 3,
+  premium_monthly: 6,
+  premium_yearly: 6,
+  // Legacy compatibility
+  basic: 3,
+  free: 3,
   complete: 3,
   priority: 6,
   premium: 6,
-  offer_campaign: 0
+  offer_campaign: 0,
 };
 
 export const MAX_BUSINESSES_PER_CATEGORY = 10;
 
-export type SubscriptionDurationMonths = 3 | 6 | 12;
+export type SubscriptionDurationMonths = 1 | 3 | 6 | 12;
 
-export const PACKAGE_PRICING = {
-  complete: {
-    id: 'complete' as ListingPackageId,
-    name: 'Basic Business Listing',
-    shortName: 'Basic Listing',
-    price: 4499,
-    period: 'Year',
-    priceText: '₹4,499 / Year',
-    photoLimit: 3,
-    durations: {
-      3: { months: 3 as SubscriptionDurationMonths, label: '3 Months', price: 1499, priceText: '₹1,499 / 3 months' },
-      6: { months: 6 as SubscriptionDurationMonths, label: '6 Months', price: 2499, priceText: '₹2,499 / 6 months' },
-      12: { months: 12 as SubscriptionDurationMonths, label: '1 Year', price: 4499, priceText: '₹4,499 / year' },
-    },
-  },
-  priority: {
-    id: 'priority' as ListingPackageId,
-    name: 'Priority Listing',
-    shortName: 'Priority Listing',
-    price: 6499,
-    period: 'Year',
-    priceText: '₹6,499 / Year',
-    photoLimit: 6,
-    durations: {
-      3: { months: 3 as SubscriptionDurationMonths, label: '3 Months', price: 2499, priceText: '₹2,499 / 3 months' },
-      6: { months: 6 as SubscriptionDurationMonths, label: '6 Months', price: 3999, priceText: '₹3,999 / 6 months' },
-      12: { months: 12 as SubscriptionDurationMonths, label: '1 Year', price: 6499, priceText: '₹6,499 / year' },
-    },
-  },
-} as const;
+export const PAYMENT_INSTRUCTIONS = {
+  upiId: '7000845940@ybl',
+  payeeName: 'VIDISHACITY BUSINESS',
+  supportPhone: '+91 7000845940',
+  supportWhatsApp: '917000845940',
+  supportEmail: 'contact@vidishacity.in',
+  note: 'Do not rely on screenshots alone. Listings are activated only after our admin verifies the actual transaction in our bank/UPI statement.',
+};
+
+export interface SubscriptionHistoryEntry {
+  id: string;
+  planId: ListingPackageId;
+  planName: string;
+  action: 'activated' | 'renewed' | 'upgraded' | 'downgraded' | 'expired' | 'converted_to_lifetime' | 'payment_rejected';
+  previousPlan?: string;
+  startDate?: string;
+  endDate?: string | null;
+  amount?: number;
+  referenceNumber?: string;
+  notes?: string;
+  recordedAt: string;
+  recordedBy: string;
+}
+
+export interface RenewalReminderLog {
+  type: '7_days' | '2_days';
+  sentAt: string;
+  forExpiry: string;
+  channel?: 'dashboard' | 'whatsapp' | 'email';
+}
 
 export interface Category {
   id: string;
@@ -128,6 +282,19 @@ export interface Business {
   paymentStatus: PaymentStatus;
   isPublished?: boolean;
   packageId: ListingPackageId;
+  /** Separate Standard Lifetime & Premium subscription tracking (Scenarios A–E) */
+  hasStandardLifetime?: boolean;
+  standardActivatedAt?: string;
+  premiumStatus?: PremiumStatus;
+  premiumPlan?: PremiumPlanId | null;
+  premiumStartAt?: string;
+  premiumExpiresAt?: string;
+  lastPlanChangeAt?: string;
+  subscriptionHistory?: SubscriptionHistoryEntry[];
+  renewalRemindersSent?: RenewalReminderLog[];
+  /** Business owner identity linking for owner dashboard */
+  ownerUid?: string;
+  ownerEmail?: string;
   listingStartAt?: string;
   listingExpiresAt?: string;
   isTop10: boolean;
@@ -140,6 +307,9 @@ export interface Business {
   lastVerifiedAt?: string;
   viewCount: number;
   clickCount: number;
+  callClicks?: number;
+  whatsappClicks?: number;
+  mapsClicks?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -148,6 +318,7 @@ export interface ListingApplication {
   id: string;
   businessName: string;
   ownerName: string;
+  ownerUid?: string;
   phone: string;
   whatsapp: string;
   email?: string;
@@ -163,6 +334,12 @@ export interface ListingApplication {
   websiteUrl?: string;
   requestedPackage: ListingPackageId;
   requestedDurationMonths?: SubscriptionDurationMonths;
+  /** Payment metadata submitted for manual admin verification (NEVER auto-activates) */
+  paymentReference?: string;
+  paymentMethod?: 'upi' | 'bank_transfer' | 'cash' | 'cheque';
+  expectedAmount?: number;
+  paymentScreenshotUrl?: string;
+  paymentVerificationStatus?: 'unpaid' | 'pending_verification' | 'verified' | 'rejected';
   logoUrl?: string;
   gallery?: string[];
   consentTerms: boolean;
@@ -189,6 +366,7 @@ export interface Top10Slot {
 
 export interface PaymentRecord {
   id: string;
+  receiptNumber?: string;
   businessId: string;
   businessName: string;
   applicationId?: string;
@@ -196,14 +374,20 @@ export interface PaymentRecord {
   currency: 'INR';
   packageId: ListingPackageId;
   packageName: string;
+  validityLabel?: string;
   paymentMethod: 'upi' | 'bank_transfer' | 'cash' | 'cheque';
   referenceNumber: string;
   paymentDate: string;
   periodMonths: number;
+  periodDays?: number | null; // null = lifetime
   periodStart: string;
   periodEnd: string;
   status: 'verified' | 'pending' | 'rejected';
+  purpose?: 'new_listing' | 'renewal' | 'upgrade_to_premium' | 'convert_to_lifetime' | 'offer_campaign';
   recordedBy: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  rejectedReason?: string;
   receiptNotes?: string;
   createdAt: string;
 }

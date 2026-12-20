@@ -14,6 +14,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdvertisePage } from './pages/AdvertisePage';
+import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SEOCategoryPage } from './pages/SEOCategoryPage';
 import { LocalitiesPage } from './pages/LocalitiesPage';
@@ -73,6 +74,8 @@ export const App: React.FC = () => {
           <Route path="offers" element={<OffersPage />} />
           <Route path="pricing" element={<PricingPage />} />
           <Route path="advertise" element={<AdvertisePage />} />
+          <Route path="owner-dashboard" element={<OwnerDashboardPage />} />
+          <Route path="dashboard" element={<OwnerDashboardPage />} />
           <Route path="list-your-business" element={<ListBusinessPage />} />
           <Route path="listing-policy" element={<ListingPolicyPage />} />
           <Route path="privacy" element={<PrivacyPage />} />

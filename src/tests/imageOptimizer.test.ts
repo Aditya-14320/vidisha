@@ -3,7 +3,7 @@ import { getOptimizedImageUrl, getResponsiveSrcSet } from '../utils/imageOptimiz
 
 describe('Image Optimizer Utility', () => {
   const sampleCloudinaryUrl = 'https://res.cloudinary.com/dmqyfhjbt/image/upload/v1794041521/vidisha-businesses/covers/lfmcqjq8f8vx1kzeqylr.png';
-  const sampleUnsplashUrl = 'https://images.unsplash.com/photo-1548013146-72479768bada?w=1200&auto=format&fit=crop&q=80';
+  const sampleUnsplashUrl = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80';
 
   it('optimizes Cloudinary image with f_auto, q_auto:best, and dimensions', () => {
     const result = getOptimizedImageUrl(sampleCloudinaryUrl, {

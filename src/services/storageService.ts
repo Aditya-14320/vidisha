@@ -36,6 +36,12 @@ import {
 } from '../types';
 import { CORE_LOCALITIES, buildLocalityConfig } from '../data/localityData';
 import { toSlug } from '../utils/seoHelpers';
+import {
+  applyVerifiedPlanToBusiness,
+  generateReceiptNumber,
+  getAuthoritativePlanPrice,
+  resolvePlanId,
+} from '../utils/subscriptionHelpers';
 
 export const STORAGE_KEYS = {
   CATEGORIES: 'vidisha_categories_v1',
@@ -972,11 +978,23 @@ export const StorageService = {
 
   async recordPayment(payment: Omit<PaymentRecord, 'id' | 'createdAt'>): Promise<PaymentRecord> {
     const id = 'pay-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 4);
-    const now = new Date().toISOString();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const receiptNumber =
+      payment.receiptNumber || generateReceiptNumber(id, payment.paymentDate || nowIso);
+
+    // Always validate plan amount against authoritative catalog (except custom offer campaigns)
+    const authoritativeAmount =
+      payment.packageId === 'offer_campaign'
+        ? payment.amount
+        : getAuthoritativePlanPrice(payment.packageId);
+
     const newRecord: PaymentRecord = {
       ...payment,
       id,
-      createdAt: now
+      receiptNumber,
+      amount: authoritativeAmount,
+      createdAt: nowIso
     };
 
     if (this.isUsingFirebase()) {
@@ -991,27 +1009,30 @@ export const StorageService = {
     list.unshift(newRecord);
     this.setLocal(STORAGE_KEYS.PAYMENTS, list);
 
-    // If verified, update the business paymentStatus and listing validity
-    if (newRecord.status === 'verified' && newRecord.businessId) {
+    // ONLY update business entitlements when explicitly verified by admin
+    if (newRecord.status === 'verified' && newRecord.businessId && newRecord.packageId !== 'offer_campaign') {
       const biz = await this.getBusinessByIdOrSlug(newRecord.businessId);
       if (biz) {
-        await this.saveBusiness({
-          ...biz,
-          paymentStatus: 'paid',
-          listingStartAt: newRecord.periodStart,
-          listingExpiresAt: newRecord.periodEnd,
-          packageId: newRecord.packageId
+        const planId = resolvePlanId(newRecord.packageId);
+        const updatedBiz = applyVerifiedPlanToBusiness(biz, planId, {
+          referenceNumber: newRecord.referenceNumber,
+          amount: authoritativeAmount,
+          performedBy: newRecord.verifiedBy || newRecord.recordedBy,
+          activationDate: now,
+          notes: `Receipt #${receiptNumber}`,
         });
+        await this.saveBusiness(updatedBiz);
       }
     }
 
     await this.recordAuditLog({
-      action: 'PAYMENT_RECORDED',
+      action: newRecord.status === 'verified' ? 'PAYMENT_VERIFIED_RECORDED' : 'PAYMENT_REQUEST_SUBMITTED',
       performedBy: newRecord.recordedBy,
       targetType: 'payment',
       targetId: id,
       targetName: `${newRecord.businessName} (₹${newRecord.amount})`,
       details: {
+        receiptNumber,
         method: newRecord.paymentMethod,
         ref: newRecord.referenceNumber,
         status: newRecord.status,
@@ -1020,6 +1041,41 @@ export const StorageService = {
     });
 
     return newRecord;
+  },
+
+  async updatePaymentRecord(payment: PaymentRecord, performedBy: string): Promise<PaymentRecord> {
+    if (this.isUsingFirebase()) {
+      try {
+        await setDoc(doc(db!, 'payments', payment.id), payment, { merge: true });
+      } catch (err) {
+        console.warn('Firebase updatePaymentRecord failed', err);
+      }
+    }
+
+    const list = this.getLocal<PaymentRecord[]>(STORAGE_KEYS.PAYMENTS, []);
+    const idx = list.findIndex((p) => p.id === payment.id);
+    if (idx >= 0) {
+      list[idx] = payment;
+    } else {
+      list.unshift(payment);
+    }
+    this.setLocal(STORAGE_KEYS.PAYMENTS, list);
+
+    await this.recordAuditLog({
+      action: `PAYMENT_${payment.status.toUpperCase()}`,
+      performedBy,
+      targetType: 'payment',
+      targetId: payment.id,
+      targetName: `${payment.businessName} (₹${payment.amount})`,
+      details: {
+        receiptNumber: payment.receiptNumber,
+        ref: payment.referenceNumber,
+        status: payment.status,
+        rejectedReason: payment.rejectedReason,
+      },
+    });
+
+    return payment;
   },
 
   // ---------------- OFFERS ----------------

@@ -429,8 +429,9 @@ export function buildWebSiteSchema(): Record<string, any> {
         '@type': 'WebSite',
         '@id': `${SITE_URL}/#website`,
         url: `${SITE_URL}/`,
-        name: 'Vidisha City',
-        description: 'Discover the best local businesses in Vidisha. Explore restaurants, hotels, doctors, coaching institutes, gyms and more with Vidisha City.',
+        name: 'VIDISHACITY BUSINESS',
+        alternateName: 'VidishaCity Business',
+        description: 'Connecting Vidisha with Local Businesses. Discover the best shops, restaurants, hotels, doctors, coaching classes, gyms and local services in Vidisha, Madhya Pradesh.',
         publisher: {
           '@id': `${SITE_URL}/#organization`,
         },
@@ -444,7 +445,7 @@ export function buildWebSiteSchema(): Record<string, any> {
       {
         '@type': 'Organization',
         '@id': `${SITE_URL}/#organization`,
-        name: 'Vidisha City',
+        name: 'VIDISHACITY BUSINESS',
         url: `${SITE_URL}/`,
         email: 'contact@vidishacity.in',
         telephone: '+91-7000845940',

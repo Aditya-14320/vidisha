@@ -1,5 +1,5 @@
 /**
- * Production SEO, Dynamic Sitemap & Static Prerendering Script for Vidisha City
+ * Production SEO, Dynamic Sitemap & Static Prerendering Script for VIDISHACITY BUSINESS
  *
  * Runs at the end of `npm run build`:
  * 1. Fetches live published data from Cloud Firestore REST API (gracefully degrades if offline).
@@ -85,13 +85,44 @@ function localityMatches(bizLocality, target) {
 function isBusinessPublished(biz, now = new Date()) {
   if (!biz) return false;
   if (biz.approvalStatus !== 'approved') return false;
-  if (biz.paymentStatus !== 'paid') return false;
   if (biz.isPublished === false) return false;
-  if (biz.listingExpiresAt) {
-    const exp = new Date(biz.listingExpiresAt);
-    if (!Number.isNaN(exp.getTime()) && exp < now) return false;
+
+  const pkg = String(biz.packageId || '').trim().toLowerCase();
+  const isPaid = biz.paymentStatus === 'paid';
+  const isLegacyStd = pkg === 'complete' || pkg === 'basic';
+  let isLegacyStdValid = false;
+  if (isLegacyStd && isPaid) {
+    if (!biz.listingExpiresAt) {
+      isLegacyStdValid = true;
+    } else {
+      const s = String(biz.listingExpiresAt).trim();
+      const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T23:59:59.999Z` : s);
+      isLegacyStdValid = Number.isNaN(d.getTime()) || d >= now;
+    }
   }
-  return true;
+  const hasStandardLifetime =
+    biz.hasStandardLifetime === true ||
+    (pkg === 'standard_lifetime' && isPaid) ||
+    isLegacyStdValid;
+
+  const rawPremiumExpiry =
+    biz.premiumExpiresAt ||
+    ((pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'priority' || pkg === 'premium')
+      ? biz.listingExpiresAt
+      : null);
+
+  let hasActivePremium = false;
+  if (rawPremiumExpiry && biz.premiumStatus !== 'expired' && biz.paymentStatus !== 'expired') {
+    const expStr = typeof rawPremiumExpiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawPremiumExpiry)
+      ? `${rawPremiumExpiry}T23:59:59.999Z`
+      : rawPremiumExpiry;
+    const exp = new Date(expStr);
+    if (!Number.isNaN(exp.getTime()) && exp >= now && (isPaid || biz.premiumStatus === 'active' || biz.hasStandardLifetime === true)) {
+      hasActivePremium = true;
+    }
+  }
+
+  return hasActivePremium || hasStandardLifetime;
 }
 
 // Decode Firestore REST Value format into plain JS
@@ -221,7 +252,7 @@ const CORE_LOCALITIES = [
     name: 'Station Road',
     slug: 'station-road',
     h1: 'Shops & Businesses in Station Road, Vidisha',
-    seoTitle: 'Station Road Vidisha – Shops, Restaurants, Hotels & Services | Vidisha City',
+    seoTitle: 'Station Road Vidisha – Shops, Restaurants, Hotels & Services | VIDISHACITY BUSINESS',
     seoDescription: 'Explore verified shops, family restaurants, hotels, clinics, mobile stores, and coaching centres on Station Road, Vidisha (MP 464001) with addresses and phone numbers.',
     description: 'Vidisha’s primary commercial thoroughfare near the Railway Junction, hosting hotels, family restaurants, electronics showrooms, clinics, and coaching centres.',
     seoIntro: 'Station Road is one of Vidisha’s busiest commercial corridors connecting Vidisha Railway Station to the heart of the city. Visitors and residents frequent Station Road for family dining, traveler accommodations, mobile and electronics showrooms, medical consultations, and student services.',
@@ -234,7 +265,7 @@ const CORE_LOCALITIES = [
     name: 'Durga Nagar',
     slug: 'durga-nagar',
     h1: 'Shops & Businesses in Durga Nagar, Vidisha',
-    seoTitle: 'Durga Nagar Vidisha – Local Shops, Clinics & Services | Vidisha City',
+    seoTitle: 'Durga Nagar Vidisha – Local Shops, Clinics & Services | VIDISHACITY BUSINESS',
     seoDescription: 'Find verified local shops, grocery stores, medical clinics, fitness gyms, and daily services in Durga Nagar, Vidisha, Madhya Pradesh.',
     description: 'A growing residential and neighborhood market area in Vidisha offering daily groceries, pharmacies, clinics, fitness centres, and household services.',
     seoIntro: 'Durga Nagar serves a large residential community in Vidisha with convenient neighborhood shopping and essential services. From daily grocery needs and pharmacies to fitness gyms, salons, and home repair technicians, Durga Nagar businesses cater to everyday family requirements.',
@@ -247,7 +278,7 @@ const CORE_LOCALITIES = [
     name: 'Khariphatak',
     slug: 'khariphatak',
     h1: 'Shops & Businesses in Khariphatak, Vidisha',
-    seoTitle: 'Khariphatak Vidisha – Shops, Markets & Local Services | Vidisha City',
+    seoTitle: 'Khariphatak Vidisha – Shops, Markets & Local Services | VIDISHACITY BUSINESS',
     seoDescription: 'Discover verified shops, eateries, medical stores, hardware, and local businesses in Khariphatak, Vidisha, MP with contact details and directions.',
     description: 'A well-connected commercial and transit hub in Vidisha known for retail shops, eateries, clinics, and essential trade services.',
     seoIntro: 'Khariphatak is a vital transit and market junction in Vidisha connecting major residential neighborhoods and highway routes. Local shoppers visit Khariphatak for retail stores, food outlets, pharmacies, repair workshops, and neighborhood services.',
@@ -260,7 +291,7 @@ const CORE_LOCALITIES = [
     name: 'Madhavganj',
     slug: 'madhavganj',
     h1: 'Shops & Businesses in Madhavganj, Vidisha',
-    seoTitle: 'Madhavganj Vidisha – Shops, Markets, Clothing & Services | Vidisha City',
+    seoTitle: 'Madhavganj Vidisha – Shops, Markets, Clothing & Services | VIDISHACITY BUSINESS',
     seoDescription: 'Browse verified businesses, retail shops, clothing stores, electronics dealers, and services in Madhavganj, Vidisha, Madhya Pradesh.',
     description: 'A central Vidisha business district known for established retail stores, textile traders, pharmacies, and neighborhood markets.',
     seoIntro: 'Madhavganj sits at the center of Vidisha’s traditional trade and retail activity. Known for established merchants, clothing and footwear stores, general merchandise, and accessible services, Madhavganj connects shoppers across old and new Vidisha.',
@@ -273,7 +304,7 @@ const CORE_LOCALITIES = [
     name: 'Tilak Chowk',
     slug: 'tilak-chowk',
     h1: 'Shops & Businesses in Tilak Chowk, Vidisha',
-    seoTitle: 'Tilak Chowk Vidisha – Shops, Hardware, Retail & Services | Vidisha City',
+    seoTitle: 'Tilak Chowk Vidisha – Shops, Hardware, Retail & Services | VIDISHACITY BUSINESS',
     seoDescription: 'Find verified shops, retail showrooms, hardware, mobile dealers, and local businesses at Tilak Chowk, Vidisha (MP 464001).',
     description: 'A prominent landmark square and retail market in Vidisha featuring established merchants, hardware, clothing, and specialty stores.',
     seoIntro: 'Tilak Chowk is one of Vidisha’s historic market squares, bustling with retail shoppers throughout the day. The area houses longtime family-run shops, garment merchants, electronics outlets, sweets, and trade suppliers.',
@@ -286,7 +317,7 @@ const CORE_LOCALITIES = [
     name: 'Bada Bazar',
     slug: 'bada-bazar',
     h1: 'Shops & Businesses in Bada Bazar, Vidisha',
-    seoTitle: 'Bada Bazar Vidisha – Clothing, Jewelry, Sweets & Wholesale Shops | Vidisha City',
+    seoTitle: 'Bada Bazar Vidisha – Clothing, Jewelry, Sweets & Wholesale Shops | VIDISHACITY BUSINESS',
     seoDescription: 'Explore Bada Bazar, Vidisha’s historic shopping market for sarees, bridal wear, jewelry, sweets, groceries, and household goods with verified business contacts.',
     description: 'Vidisha’s iconic traditional shopping hub famous for Chanderi sarees, bridal wear, jewelry, festive sweets, and wholesale markets.',
     seoIntro: 'Bada Bazar is the historic commercial heart of Vidisha. Known across the district for wedding shopping, Chanderi and traditional sarees, gold and silver jewelers, festive mithai, and household wholesale markets, Bada Bazar attracts shoppers from across Vidisha district.',
@@ -299,7 +330,7 @@ const CORE_LOCALITIES = [
     name: 'Civil Lines',
     slug: 'civil-lines',
     h1: 'Shops & Businesses in Civil Lines, Vidisha',
-    seoTitle: 'Civil Lines Vidisha – Clinics, Hotels, Cafes, Gyms & Services | Vidisha City',
+    seoTitle: 'Civil Lines Vidisha – Clinics, Hotels, Cafes, Gyms & Services | VIDISHACITY BUSINESS',
     seoDescription: 'Discover verified doctors, hotels, cafes, fitness gyms, coaching centres, and businesses in Civil Lines, Vidisha, Madhya Pradesh.',
     description: 'A well-planned administrative and commercial locality in Vidisha featuring hotels, healthcare clinics, cafes, gyms, and professional services.',
     seoIntro: 'Civil Lines is Vidisha’s prominent administrative and upscale residential-commercial zone located close to district offices and major roads. It is preferred for comfortable hotels, modern cafes, medical clinics, fitness studios, and professional offices.',
@@ -348,21 +379,21 @@ const SEO_LANDING_PAGES = [
   {
     key: 'shops',
     path: '/shops-in-vidisha',
-    title: 'All Shops & Businesses in Vidisha – Verified Local Directory | Vidisha City',
+    title: 'All Shops & Businesses in Vidisha – Verified Local Directory | VIDISHACITY BUSINESS',
     description: 'Browse all verified shops, showrooms, service providers, clinics, and local businesses in Vidisha, Madhya Pradesh with addresses, hours, and phone numbers.',
     h1: 'All Verified Shops & Businesses in Vidisha, Madhya Pradesh',
     category: 'Shops & Businesses',
     matchAllPublished: true,
-    overview: 'Vidisha City connects residents and visitors directly with genuine shops and businesses operating across Vidisha, Madhya Pradesh. From traditional market lanes in Bada Bazar, Madhavganj, and Tilak Chowk to modern showrooms and clinics on Station Road and Civil Lines, every published listing includes verified contact details, physical address, and business hours.',
+    overview: 'VIDISHACITY BUSINESS connects residents and visitors directly with genuine shops and businesses operating across Vidisha, Madhya Pradesh. From traditional market lanes in Bada Bazar, Madhavganj, and Tilak Chowk to modern showrooms and clinics on Station Road and Civil Lines, every published listing includes verified contact details, physical address, and business hours.',
     faqs: [
       { question: 'How can I find shops near my area in Vidisha?', answer: 'Use the locality filter or visit our dedicated locality pages for Station Road, Durga Nagar, Khariphatak, Madhavganj, Tilak Chowk, Bada Bazar, and Civil Lines.' },
-      { question: 'How do I add my shop to Vidisha City?', answer: 'Business owners in Vidisha can submit their establishment details through the List Your Business page for administrative verification.' },
+      { question: 'How do I add my shop to VIDISHACITY BUSINESS?', answer: 'Business owners in Vidisha can submit their establishment details through the List Your Business page for administrative verification.' },
     ],
   },
   {
     key: 'mobiles',
     path: '/mobile-shops-in-vidisha',
-    title: 'Mobile Shops in Vidisha – Smartphones, Accessories & Repair | Vidisha City',
+    title: 'Mobile Shops in Vidisha – Smartphones, Accessories & Repair | VIDISHACITY BUSINESS',
     description: 'Find verified mobile shops in Vidisha, MP. Compare smartphone dealers, genuine mobile accessories, screen replacement, and repair shops with addresses and contact numbers.',
     h1: 'Mobile Shops & Smartphone Stores in Vidisha, Madhya Pradesh',
     category: 'Mobile Shops',
@@ -378,7 +409,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'grocery',
     path: '/grocery-shops-in-vidisha',
-    title: 'Grocery Shops in Vidisha – Kirana Stores & Supermarkets | Vidisha City',
+    title: 'Grocery Shops in Vidisha – Kirana Stores & Supermarkets | VIDISHACITY BUSINESS',
     description: 'Discover verified grocery shops, kirana stores, and supermarkets in Vidisha, MP. Find daily essentials, grains, pulses, spices, and home delivery contacts.',
     h1: 'Grocery Shops, Kirana Stores & Supermarkets in Vidisha',
     category: 'Grocery and Supermarkets',
@@ -394,7 +425,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'medicalStores',
     path: '/medical-stores-in-vidisha',
-    title: 'Medical Stores in Vidisha – Pharmacies & Chemists | Vidisha City',
+    title: 'Medical Stores in Vidisha – Pharmacies & Chemists | VIDISHACITY BUSINESS',
     description: 'Find verified medical stores, chemist shops, and 24-hour pharmacies in Vidisha, MP with addresses, phone numbers, and nearby clinic locations.',
     h1: 'Medical Stores, Chemists & Pharmacies in Vidisha, Madhya Pradesh',
     category: 'Medical Stores & Pharmacies',
@@ -403,14 +434,14 @@ const SEO_LANDING_PAGES = [
     matchKeywords: ['medical store', 'pharmacy', 'chemist', 'medicine', 'pharma', 'drug', 'surgical', 'apollo', 'medplus'],
     overview: 'Access to genuine medicines and healthcare essentials is critical for families in Vidisha. Local medical stores supply prescription medicines, generic alternatives, baby care, orthopedic supports, and home health monitoring devices.',
     faqs: [
-      { question: 'How can I check if a medicine is in stock at a Vidisha medical store?', answer: 'You can call or send a WhatsApp inquiry directly to the verified pharmacy numbers listed on Vidisha City.' },
+      { question: 'How can I check if a medicine is in stock at a Vidisha medical store?', answer: 'You can call or send a WhatsApp inquiry directly to the verified pharmacy numbers listed on VIDISHACITY BUSINESS.' },
       { question: 'Where are medical stores located in Vidisha?', answer: 'Chemists operate across Station Road, Civil Lines, Madhavganj, Durga Nagar, Khariphatak, and near hospitals.' },
     ],
   },
   {
     key: 'clothing',
     path: '/clothing-shops-in-vidisha',
-    title: 'Clothing Shops in Vidisha – Sarees, Menswear & Bridal Showrooms | Vidisha City',
+    title: 'Clothing Shops in Vidisha – Sarees, Menswear & Bridal Showrooms | VIDISHACITY BUSINESS',
     description: 'Explore clothing shops in Vidisha, MP. Discover saree emporiums, bridal lehengas, menswear showrooms, kids wear, and tailoring boutiques in Bada Bazar & Tilak Chowk.',
     h1: 'Clothing Shops, Saree Showrooms & Fashion Stores in Vidisha',
     category: 'Clothing and Fashion',
@@ -426,7 +457,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'electronics',
     path: '/electronics-shops-in-vidisha',
-    title: 'Electronics Shops in Vidisha – Appliances, TVs, Laptops & Inverters | Vidisha City',
+    title: 'Electronics Shops in Vidisha – Appliances, TVs, Laptops & Inverters | VIDISHACITY BUSINESS',
     description: 'Find verified electronics shops in Vidisha, MP. Compare LED TVs, refrigerators, air conditioners, laptops, inverters, and home appliances with contact numbers.',
     h1: 'Electronics Shops & Home Appliance Showrooms in Vidisha',
     category: 'Electronics and Mobiles',
@@ -442,7 +473,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'furniture',
     path: '/furniture-shops-in-vidisha',
-    title: 'Furniture Shops in Vidisha – Sofas, Beds, Almirahs & Decor | Vidisha City',
+    title: 'Furniture Shops in Vidisha – Sofas, Beds, Almirahs & Decor | VIDISHACITY BUSINESS',
     description: 'Discover verified furniture shops in Vidisha, MP. Explore wooden beds, sofa sets, steel almirahs, office furniture, mattresses, and home decor showrooms.',
     h1: 'Furniture Shops & Home Decor Showrooms in Vidisha',
     category: 'Furniture and Home Decor',
@@ -458,7 +489,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'restaurants',
     path: '/restaurants-in-vidisha',
-    title: 'Restaurants in Vidisha – Best Places to Eat, Pure Veg & Cafes | Vidisha City',
+    title: 'Restaurants in Vidisha – Best Places to Eat, Pure Veg & Cafes | VIDISHACITY BUSINESS',
     description: 'Discover verified restaurants and cafes in Vidisha. Explore pure vegetarian thalis, multi-cuisine family dining, cafes, and sweet shops with addresses and contacts.',
     h1: 'Restaurants and Cafes in Vidisha, Madhya Pradesh',
     category: 'Restaurants and Cafes',
@@ -473,7 +504,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'hotels',
     path: '/hotels-in-vidisha',
-    title: 'Hotels in Vidisha – Lodges, AC Rooms & Resorts | Vidisha City',
+    title: 'Hotels in Vidisha – Lodges, AC Rooms & Resorts | VIDISHACITY BUSINESS',
     description: 'Find verified hotels and lodges in Vidisha, MP. Compare AC rooms, family stays, and banquet lodges near Vidisha Railway Station & Sanchi Road with contact details.',
     h1: 'Hotels, Lodges and Resorts in Vidisha, Madhya Pradesh',
     category: 'Hotels and Resorts',
@@ -488,7 +519,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'doctors',
     path: '/doctors-in-vidisha',
-    title: 'Doctors in Vidisha – Physicians, Dentists & Clinics | Vidisha City',
+    title: 'Doctors in Vidisha – Physicians, Dentists & Clinics | VIDISHACITY BUSINESS',
     description: 'Find verified doctors in Vidisha, MP. Search general physicians, dental clinics, pediatricians, gynecologists, and specialists with OPD hours and phone numbers.',
     h1: 'Doctors, Dentists and Specialist Clinics in Vidisha',
     category: 'Doctors and Dentists',
@@ -496,14 +527,14 @@ const SEO_LANDING_PAGES = [
     matchCategoryIds: ['cat-doctors'],
     overview: 'Vidisha is home to experienced medical practitioners serving residents across the city and district. Residents can locate general physicians, dental clinics, pediatricians, gynecologists, and orthopedic specialists with clear clinic addresses and OPD hours.',
     faqs: [
-      { question: 'How do I book an appointment with a doctor in Vidisha?', answer: 'Contact the clinic directly using the phone or WhatsApp number on their Vidisha City business profile.' },
+      { question: 'How do I book an appointment with a doctor in Vidisha?', answer: 'Contact the clinic directly using the phone or WhatsApp number on their VIDISHACITY BUSINESS business profile.' },
       { question: 'Where can I find dental clinics in Vidisha?', answer: 'Dental clinics operate across Station Road, Civil Lines, Durga Nagar, and Madhavganj.' },
     ],
   },
   {
     key: 'hospitals',
     path: '/hospitals-in-vidisha',
-    title: 'Hospitals in Vidisha – Clinics, Nursing Homes & Diagnostics | Vidisha City',
+    title: 'Hospitals in Vidisha – Clinics, Nursing Homes & Diagnostics | VIDISHACITY BUSINESS',
     description: 'Find verified hospitals, nursing homes, maternity centres, and diagnostic pathology labs in Vidisha, MP with addresses, hours, and emergency contact numbers.',
     h1: 'Hospitals, Nursing Homes & Diagnostic Clinics in Vidisha',
     category: 'Hospitals and Clinics',
@@ -513,13 +544,13 @@ const SEO_LANDING_PAGES = [
     overview: 'Hospitals and nursing homes in Vidisha provide inpatient care, emergency assistance, maternity facilities, surgical departments, and diagnostic pathology services for patients across Vidisha district.',
     faqs: [
       { question: 'Where are major private hospitals and clinics located in Vidisha?', answer: 'Private hospitals, nursing homes, and diagnostic centres are situated across Civil Lines, Station Road, and Shastri Nagar.' },
-      { question: 'Can I find pathology labs on Vidisha City?', answer: 'Yes, diagnostic centres and clinics listed under Hospitals and Clinics include contact details and timings.' },
+      { question: 'Can I find pathology labs on VIDISHACITY BUSINESS?', answer: 'Yes, diagnostic centres and clinics listed under Hospitals and Clinics include contact details and timings.' },
     ],
   },
   {
     key: 'coaching',
     path: '/coaching-in-vidisha',
-    title: 'Coaching in Vidisha – MPPSC, UPSC, SSC, JEE & NEET Prep | Vidisha City',
+    title: 'Coaching in Vidisha – MPPSC, UPSC, SSC, JEE & NEET Prep | VIDISHACITY BUSINESS',
     description: 'Find verified coaching institutes in Vidisha, MP for MPPSC, SSC, Banking, IIT-JEE, NEET, and school board exam preparation with addresses and batch inquiry numbers.',
     h1: 'Coaching Institutes & Academic Centres in Vidisha',
     category: 'Coaching Centres',
@@ -534,7 +565,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'gyms',
     path: '/gyms-in-vidisha',
-    title: 'Gyms in Vidisha – Fitness Clubs, Workout & Yoga Centres | Vidisha City',
+    title: 'Gyms in Vidisha – Fitness Clubs, Workout & Yoga Centres | VIDISHACITY BUSINESS',
     description: 'Discover verified gyms and fitness centres in Vidisha, MP. Find strength training, cardio equipment, personal trainers, and yoga studios with timings and contacts.',
     h1: 'Gyms, Fitness Clubs & Yoga Centres in Vidisha',
     category: 'Gyms and Fitness',
@@ -549,39 +580,39 @@ const SEO_LANDING_PAGES = [
   {
     key: 'repairServices',
     path: '/repair-services-in-vidisha',
-    title: 'Repair Services in Vidisha – Electricians, Plumbers, AC & Bike Repair | Vidisha City',
+    title: 'Repair Services in Vidisha – Electricians, Plumbers, AC & Bike Repair | VIDISHACITY BUSINESS',
     description: 'Find verified repair services in Vidisha, MP. Contact electricians, plumbers, AC & fridge technicians, carpenters, appliance repair, and two-wheeler mechanics.',
     h1: 'Repair Services & Technicians in Vidisha, Madhya Pradesh',
     category: 'Repair Services',
     categoryId: 'cat-home-repair',
     matchCategoryIds: ['cat-home-repair', 'cat-bike-repair'],
     matchKeywords: ['repair', 'electrician', 'plumber', 'ac technician', 'carpenter', 'mechanic', 'service center', 'appliance repair', 'painter'],
-    overview: 'Finding a reliable technician on time saves hours of hassle. Vidisha City lists verified home repair specialists, appliance technicians, electricians, plumbers, and two-wheeler mechanics so you can call or message them directly.',
+    overview: 'Finding a reliable technician on time saves hours of hassle. VIDISHACITY BUSINESS lists verified home repair specialists, appliance technicians, electricians, plumbers, and two-wheeler mechanics so you can call or message them directly.',
     faqs: [
-      { question: 'Can I book an electrician or plumber for home visits in Vidisha?', answer: 'Yes, most home repair technicians listed on Vidisha City provide doorstep visits across Vidisha city localities.' },
+      { question: 'Can I book an electrician or plumber for home visits in Vidisha?', answer: 'Yes, most home repair technicians listed on VIDISHACITY BUSINESS provide doorstep visits across Vidisha city localities.' },
       { question: 'Are AC and appliance repair technicians listed here?', answer: 'Yes, you can contact listed AC, refrigerator, and electrical repair technicians directly by phone or WhatsApp.' },
     ],
   },
   {
     key: 'petShops',
     path: '/pet-shops-in-vidisha',
-    title: 'Pet Shops in Vidisha – Pet Food, Accessories & Aquarium Supplies | Vidisha City',
+    title: 'Pet Shops in Vidisha – Pet Food, Accessories & Aquarium Supplies | VIDISHACITY BUSINESS',
     description: 'Find verified pet shops in Vidisha, MP. Explore dog food, cat food, pet accessories, aquarium supplies, grooming essentials, and pet care stores with phone numbers.',
     h1: 'Pet Shops & Pet Care Stores in Vidisha, Madhya Pradesh',
     category: 'Pet Shops and Services',
     categoryId: 'cat-pet-shops',
     matchCategoryIds: ['cat-pet-shops'],
     matchKeywords: ['pet', 'pet shop', 'dog food', 'cat food', 'aquarium', 'puppy', 'pet accessories', 'pet care'],
-    overview: 'Pet parents in Vidisha can source nutritious dog and cat food, grooming shampoos, collars, toys, and aquarium essentials directly from local pet shops. Every listed store on Vidisha City provides verified contact numbers, store address, and opening hours.',
+    overview: 'Pet parents in Vidisha can source nutritious dog and cat food, grooming shampoos, collars, toys, and aquarium essentials directly from local pet shops. Every listed store on VIDISHACITY BUSINESS provides verified contact numbers, store address, and opening hours.',
     faqs: [
-      { question: 'Where can I buy dog food and pet accessories in Vidisha?', answer: 'Verified pet shops listed on Vidisha City stock dog food, cat food, collars, toys, and grooming products across Vidisha.' },
+      { question: 'Where can I buy dog food and pet accessories in Vidisha?', answer: 'Verified pet shops listed on VIDISHACITY BUSINESS stock dog food, cat food, collars, toys, and grooming products across Vidisha.' },
       { question: 'Do pet shops in Vidisha carry aquarium and fish supplies?', answer: 'Yes, local pet and aquarium stores carry fish food, filters, tanks, and care accessories; call the listed store directly to check stock.' },
     ],
   },
   {
     key: 'cafes',
     path: '/cafes-in-vidisha',
-    title: 'Cafes in Vidisha – Coffee Shops, Rooftop Cafes & Hangouts | Vidisha City',
+    title: 'Cafes in Vidisha – Coffee Shops, Rooftop Cafes & Hangouts | VIDISHACITY BUSINESS',
     description: 'Discover verified cafes in Vidisha, MP. Explore rooftop cafes, specialty coffee, shakes, pizza, and cozy hangout spots across Sanchi Road, Civil Lines & Station Road.',
     h1: 'Cafes, Coffee Shops & Rooftop Hangouts in Vidisha',
     category: 'Cafes & Coffee Houses',
@@ -597,7 +628,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'realEstate',
     path: '/real-estate-in-vidisha',
-    title: 'Real Estate in Vidisha – Property Dealers, Plots & Homes | Vidisha City',
+    title: 'Real Estate in Vidisha – Property Dealers, Plots & Homes | VIDISHACITY BUSINESS',
     description: 'Find verified real estate agents, property dealers, residential plots, flats, and commercial spaces in Vidisha, MP across Sanchi Road, Durga Nagar & Civil Lines.',
     h1: 'Real Estate Agents, Property Dealers & Plots in Vidisha',
     category: 'Real Estate',
@@ -613,7 +644,7 @@ const SEO_LANDING_PAGES = [
   {
     key: 'lawyers',
     path: '/lawyers-in-vidisha',
-    title: 'Lawyers in Vidisha – Advocates, Legal Advisors & Notary | Vidisha City',
+    title: 'Lawyers in Vidisha – Advocates, Legal Advisors & Notary | VIDISHACITY BUSINESS',
     description: 'Find verified lawyers and advocates in Vidisha, MP for civil, criminal, property registry, family law, and tax matters near Vidisha District Court & Civil Lines.',
     h1: 'Lawyers, Advocates & Legal Consultants in Vidisha',
     category: 'Lawyers and Advocates',
@@ -1421,8 +1452,8 @@ function prerenderPages({ businesses, categories, localities }) {
   renderPage({
     relativePath: '/',
     canonicalPath: '/',
-    title: 'Vidisha City – Discover Local Businesses in Vidisha, Madhya Pradesh',
-    description: 'Discover the best local businesses in Vidisha. Explore restaurants, hotels, doctors, coaching institutes, gyms and more with Vidisha City.',
+    title: 'VIDISHACITY BUSINESS – Connecting Vidisha with Local Businesses',
+    description: 'Connecting Vidisha with Local Businesses. Discover the best shops, restaurants, hotels, doctors, coaching classes, gyms and local services in Vidisha, Madhya Pradesh.',
     h1: 'Discover Local Businesses in Vidisha, Madhya Pradesh',
     bodyContent: `
       <section>
@@ -1512,7 +1543,7 @@ function prerenderPages({ businesses, categories, localities }) {
   // 3. Categories Index, Localities Index & Static Informational Routes
   renderPage({
     relativePath: '/categories',
-    title: 'All Business Categories in Vidisha | Vidisha City Directory',
+    title: 'All Business Categories in Vidisha | VIDISHACITY BUSINESS',
     description: 'Browse all local business categories in Vidisha, MP. From restaurants, hotels, and doctors to coaching institutes, salons, and home services.',
     h1: 'All Business & Service Categories in Vidisha',
     breadcrumbs: [
@@ -1524,7 +1555,7 @@ function prerenderPages({ businesses, categories, localities }) {
 
   renderPage({
     relativePath: '/localities',
-    title: 'Vidisha Localities & Market Areas – Local Business Directory | Vidisha City',
+    title: 'Vidisha Localities & Market Areas – Local Business Directory | VIDISHACITY BUSINESS',
     description: 'Explore shops, clinics, restaurants, and services by neighborhood in Vidisha, MP including Station Road, Durga Nagar, Khariphatak, Madhavganj, Tilak Chowk, Bada Bazar, and Civil Lines.',
     h1: 'Explore Businesses by Locality in Vidisha',
     breadcrumbs: [
@@ -1537,57 +1568,57 @@ function prerenderPages({ businesses, categories, localities }) {
   const staticPages = [
     {
       path: '/offers',
-      title: 'Local Offers & Discounts in Vidisha – Exclusive City Deals | Vidisha City',
+      title: 'Local Offers & Discounts in Vidisha – Exclusive City Deals | VIDISHACITY BUSINESS',
       description: 'Save money with exclusive daily deals, discounts, and festive offers from verified local shops and businesses in Vidisha, Madhya Pradesh.',
       h1: 'Exclusive In-Store Offers & Deals in Vidisha',
       breadcrumbName: 'Offers & Deals',
     },
     {
       path: '/list-your-business',
-      title: 'List Your Business in Vidisha | Vidisha City Directory',
-      description: 'Submit your shop, clinic, restaurant, or service to the Vidisha City local business directory for verification and discovery.',
-      h1: 'List Your Business on Vidisha City',
+      title: 'List Your Business in Vidisha | VIDISHACITY BUSINESS',
+      description: 'Submit your shop, clinic, restaurant, or service to the VIDISHACITY BUSINESS local business directory for verification and discovery.',
+      h1: 'List Your Business on VIDISHACITY BUSINESS',
       breadcrumbName: 'List Your Business',
     },
     {
       path: '/pricing',
-      title: 'Listing Plans & Pricing in Vidisha | Vidisha City',
-      description: 'Affordable business subscription plans (3 months, 6 months, 1 year) and priority placement in Vidisha, MP. Reach thousands of local residents and shoppers.',
+      title: 'Listing Plans & Pricing in Vidisha | VIDISHACITY BUSINESS',
+      description: 'Standard Lifetime (₹499 one-time), Premium Monthly (₹349 / 30 days), and Premium Yearly (₹2,499 / 365 days) for Vidisha businesses. Reach thousands of local residents and shoppers.',
       h1: 'Grow Your Business in Vidisha – Subscription Plans',
       breadcrumbName: 'Pricing & Plans',
     },
     {
       path: '/advertise',
-      title: 'Advertise on Vidisha City – Banner & Sponsored Campaigns | Vidisha City',
-      description: 'Promote your business on Vidisha City with prominent homepage and category banner advertising. Direct WhatsApp booking and instant campaign approval.',
-      h1: 'Advertise on Vidisha City',
+      title: 'Advertise on VIDISHACITY BUSINESS – Banner & Sponsored Campaigns | VIDISHACITY BUSINESS',
+      description: 'Promote your business on VIDISHACITY BUSINESS with prominent homepage and category banner advertising. Direct WhatsApp booking and instant campaign approval.',
+      h1: 'Advertise on VIDISHACITY BUSINESS',
       breadcrumbName: 'Banner Advertising',
     },
     {
       path: '/contact',
-      title: 'Contact Vidisha City – Help, Support & Business Listings | Vidisha City',
-      description: 'Get in touch with the Vidisha City directory team for listing queries, advertising support, or community feedback. Phone: 7000845940.',
-      h1: 'Contact Vidisha City Support',
+      title: 'Contact VIDISHACITY BUSINESS – Help, Support & Business Listings | VIDISHACITY BUSINESS',
+      description: 'Get in touch with the VIDISHACITY BUSINESS directory team for listing queries, advertising support, or community feedback. Phone: 7000845940.',
+      h1: 'Contact VIDISHACITY BUSINESS Support',
       breadcrumbName: 'Contact Support',
     },
     {
       path: '/listing-policy',
-      title: 'Listing & Verification Policy | Vidisha City',
-      description: 'Review Vidisha City directory verification guidelines, accuracy standards, and listing policies for local businesses in Vidisha, MP.',
+      title: 'Listing & Verification Policy | VIDISHACITY BUSINESS',
+      description: 'Review VIDISHACITY BUSINESS directory verification guidelines, accuracy standards, and listing policies for local businesses in Vidisha, MP.',
       h1: 'Listing & Verification Policy',
       breadcrumbName: 'Listing Policy',
     },
     {
       path: '/privacy',
-      title: 'Privacy Policy | Vidisha City',
-      description: 'Privacy Policy for Vidisha City local business directory and digital discovery platform.',
+      title: 'Privacy Policy | VIDISHACITY BUSINESS',
+      description: 'Privacy Policy for VIDISHACITY BUSINESS local business directory and digital discovery platform.',
       h1: 'Privacy Policy',
       breadcrumbName: 'Privacy Policy',
     },
     {
       path: '/terms',
-      title: 'Terms of Service | Vidisha City',
-      description: 'Terms of Service governing use of the Vidisha City local business directory.',
+      title: 'Terms of Service | VIDISHACITY BUSINESS',
+      description: 'Terms of Service governing use of the VIDISHACITY BUSINESS local business directory.',
       h1: 'Terms of Service',
       breadcrumbName: 'Terms of Service',
     },
@@ -1628,10 +1659,10 @@ function prerenderPages({ businesses, categories, localities }) {
       const catFaqs = [
         {
           question: `How do I contact verified ${lowerName} in Vidisha?`,
-          answer: `Open any verified listing in ${cat.name} on Vidisha City to use direct phone call, WhatsApp, or Google Maps directions.`,
+          answer: `Open any verified listing in ${cat.name} on VIDISHACITY BUSINESS to use direct phone call, WhatsApp, or Google Maps directions.`,
         },
         {
-          question: `How can I list my ${lowerName} business on Vidisha City?`,
+          question: `How can I list my ${lowerName} business on VIDISHACITY BUSINESS?`,
           answer: `Business owners in Vidisha can submit their establishment details through the List Your Business page for administrative verification.`,
         },
       ];
@@ -1647,7 +1678,7 @@ function prerenderPages({ businesses, categories, localities }) {
       renderPage({
         relativePath: `/category/${cat.slug}`,
         canonicalPath,
-        title: cat.seoTitle || `${cat.name} in Vidisha – Verified Listings & Contacts | Vidisha City`,
+        title: cat.seoTitle || `${cat.name} in Vidisha – Verified Listings & Contacts | VIDISHACITY BUSINESS`,
         description: cat.seoDescription || `Find verified ${lowerName} in Vidisha, Madhya Pradesh. ${cat.description || ''} View addresses, phone numbers, hours, and directions.`,
         h1: h1Text,
         noIndex: matchingBiz.length === 0,
@@ -1698,7 +1729,7 @@ function prerenderPages({ businesses, categories, localities }) {
 
       renderPage({
         relativePath: pagePath,
-        title: (loc.seoTitle && loc.seoTitle.trim()) || `${loc.name} Vidisha – Verified Shops & Businesses | Vidisha City`,
+        title: (loc.seoTitle && loc.seoTitle.trim()) || `${loc.name} Vidisha – Verified Shops & Businesses | VIDISHACITY BUSINESS`,
         description: seoDescription,
         h1: (loc.h1 && loc.h1.trim()) || `Shops & Businesses in ${loc.name}, Vidisha`,
         noIndex: matchingBiz.length === 0,
@@ -1762,7 +1793,7 @@ function prerenderPages({ businesses, categories, localities }) {
       ogImageAlt: `${biz.name} - ${biz.categoryName} in Vidisha`,
       title:
         (biz.seoTitle && biz.seoTitle.trim()) ||
-        `${biz.name} – ${biz.categoryName} in ${biz.locality || 'Vidisha'} | Vidisha City`,
+        `${biz.name} – ${biz.categoryName} in ${biz.locality || 'Vidisha'} | VIDISHACITY BUSINESS`,
       description:
         (biz.seoDescription && biz.seoDescription.trim()) ||
         `${biz.name} in ${biz.locality || 'Vidisha'}, Madhya Pradesh. ${cleanDescSnippet} View address, hours, products, and contact details.`,
