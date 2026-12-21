@@ -43,6 +43,34 @@ import {
   resolvePlanId,
 } from '../utils/subscriptionHelpers';
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (value === null || typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+/**
+ * Recursively removes `undefined` fields from plain objects and arrays
+ * so payloads are safe for Firestore `setDoc()`/`updateDoc()` calls.
+ */
+const stripUndefined = <T>(value: T): T => {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (isPlainObject(value)) {
+    const result: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (val !== undefined) {
+        result[key] = stripUndefined(val);
+      }
+    }
+    return result as T;
+  }
+  return value;
+};
+
 export const STORAGE_KEYS = {
   CATEGORIES: 'vidisha_categories_v1',
   BUSINESSES: 'vidisha_businesses_v1',
@@ -639,11 +667,11 @@ export const StorageService = {
 
   async saveBusiness(business: Business): Promise<Business> {
     const now = new Date().toISOString();
-    const updatedBusiness: Business = {
+    const updatedBusiness: Business = stripUndefined({
       ...business,
       updatedAt: now,
       createdAt: business.createdAt || now,
-    };
+    });
 
     if (this.isUsingFirebase()) {
       try {

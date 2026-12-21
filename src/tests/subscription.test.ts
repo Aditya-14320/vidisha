@@ -92,6 +92,7 @@ describe('VIDISHACITY BUSINESS — 3-Plan Model, Expiry, Payments & Receipts', (
     expect(ent.photoLimit).toBe(3);
     expect(ent.canUsePremiumFeatures).toBe(false);
     expect(isBusinessPublished(biz, fiveYearsLater)).toBe(true);
+    expect('listingExpiresAt' in biz).toBe(false);
   });
 
   it('Scenario B: Premium Monthly direct purchase activates 30 days, expires cleanly, data preserved', () => {

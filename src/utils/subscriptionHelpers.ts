@@ -360,7 +360,7 @@ export function applyVerifiedPlanToBusiness(
       updated.isSponsored = false;
       updated.isTop10 = false;
       updated.listingStartAt = period.periodStart;
-      updated.listingExpiresAt = undefined; // Lifetime — no expiry
+      delete updated.listingExpiresAt; // Lifetime — no expiry
     }
   } else {
     // Premium Monthly (30 days) or Premium Yearly (365 days)

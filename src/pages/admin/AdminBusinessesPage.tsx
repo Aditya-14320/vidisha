@@ -145,7 +145,6 @@ export const AdminBusinessesPage: React.FC = () => {
       premiumStatus: 'none',
       premiumPlan: null,
       listingStartAt: new Date().toISOString(),
-      listingExpiresAt: undefined,
       isTop10: false,
       isSponsored: false,
       seoTitle: '',

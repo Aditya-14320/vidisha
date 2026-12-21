@@ -353,4 +353,56 @@ describe('Business Directory Queries & Application Submissions', () => {
 
     expect(observedStdOrders.size).toBeGreaterThan(1);
   });
+
+  it('strips undefined fields from business payloads before saving', async () => {
+    const saved = await StorageService.saveBusiness({
+      id: 'biz-strip-undefined',
+      name: 'No Undefined Shop',
+      slug: 'no-undefined-shop',
+      categoryId: 'cat-restaurants',
+      categoryName: 'Restaurants and Cafes',
+      categorySlug: 'restaurants-and-cafes',
+      description: 'Test business',
+      phone: '+91 9000000000',
+      whatsapp: '+91 9000000000',
+      address: 'Station Road, Vidisha',
+      locality: 'Station Road',
+      gallery: [],
+      services: [],
+      priceRange: '₹',
+      approvalStatus: 'approved',
+      paymentStatus: 'paid',
+      packageId: 'standard_lifetime',
+      listingExpiresAt: undefined,
+      mapUrl: undefined,
+      seoTitle: undefined,
+      seoDescription: undefined,
+      subscriptionHistory: [
+        {
+          id: 'sub-1',
+          planId: 'standard_lifetime',
+          planName: 'Standard Lifetime Listing',
+          action: 'activated',
+          startDate: '2026-12-21T00:00:00.000Z',
+          endDate: null,
+          amount: 499,
+          notes: undefined,
+          recordedAt: '2026-12-21T00:00:00.000Z',
+          recordedBy: 'admin@vidishacity.in',
+        },
+      ],
+      isTop10: false,
+      isSponsored: false,
+      viewCount: 0,
+      clickCount: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    expect('listingExpiresAt' in saved).toBe(false);
+    expect('mapUrl' in saved).toBe(false);
+    expect('seoTitle' in saved).toBe(false);
+    expect('seoDescription' in saved).toBe(false);
+    expect('notes' in saved.subscriptionHistory![0]).toBe(false);
+  });
 });
