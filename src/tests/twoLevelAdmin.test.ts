@@ -310,6 +310,10 @@ describe('Security Rules Static Contract Verification', () => {
     expect(rules).toContain('allow read, write: if isMainAdmin();');
     expect(rules).toContain('match /adminUsers/{userId}');
     expect(rules).toContain('allow read: if isMainAdmin() || (isAuthenticated() && request.auth.uid == userId);');
+    // Missing custom claims on Spark-plan accounts must use .get() so !isMainAdmin() never throws a CEL error
+    expect(rules).not.toContain('request.auth.token.role');
+    expect(rules).not.toContain('request.auth.token.admin');
+    expect(rules).not.toContain('request.auth.token.staff');
   });
 
   it('storage.rules restricts Staff Admin uploads to own paths and blocks deletes', () => {
@@ -320,5 +324,8 @@ describe('Security Rules Static Contract Verification', () => {
     expect(rules).toContain('request.auth.uid == staffUid');
     expect(rules).toContain('allow delete: if isMainAdmin();');
     expect(rules).toContain('match /offers/{offerId}/{fileName}');
+    expect(rules).not.toContain('request.auth.token.role');
+    expect(rules).not.toContain('request.auth.token.admin');
+    expect(rules).not.toContain('request.auth.token.staff');
   });
 });

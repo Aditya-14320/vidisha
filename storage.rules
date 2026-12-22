@@ -12,16 +12,16 @@ service firebase.storage {
 
     function isMainAdmin() {
       return isAuthenticated() && (
-        request.auth.token.role == 'main_admin' ||
-        request.auth.token.role == 'superadmin' ||
+        request.auth.token.get('role', '') == 'main_admin' ||
+        request.auth.token.get('role', '') == 'superadmin' ||
         (
-          request.auth.token.admin == true &&
-          request.auth.token.role != 'staff' &&
-          request.auth.token.role != 'disabled'
+          request.auth.token.get('admin', false) == true &&
+          request.auth.token.get('role', '') != 'staff' &&
+          request.auth.token.get('role', '') != 'disabled'
         ) ||
         (
           firestore.exists(adminDocPath()) &&
-          firestore.get(adminDocPath()).data.role in ['admin', 'superadmin', 'main_admin'] &&
+          firestore.get(adminDocPath()).data.get('role', '') in ['admin', 'superadmin', 'main_admin'] &&
           firestore.get(adminDocPath()).data.get('isActive', true) != false
         )
       );
@@ -31,13 +31,13 @@ service firebase.storage {
       return isAuthenticated() && !isMainAdmin() && (
         (
           firestore.exists(adminDocPath()) &&
-          firestore.get(adminDocPath()).data.role == 'staff' &&
-          firestore.get(adminDocPath()).data.isActive == true
+          firestore.get(adminDocPath()).data.get('role', '') == 'staff' &&
+          firestore.get(adminDocPath()).data.get('isActive', false) == true
         ) ||
         (
-          request.auth.token.role == 'staff' &&
-          request.auth.token.staff == true &&
-          (!firestore.exists(adminDocPath()) || firestore.get(adminDocPath()).data.isActive == true)
+          request.auth.token.get('role', '') == 'staff' &&
+          request.auth.token.get('staff', false) == true &&
+          (!firestore.exists(adminDocPath()) || firestore.get(adminDocPath()).data.get('isActive', false) == true)
         )
       );
     }
