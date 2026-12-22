@@ -217,27 +217,21 @@ describe('Business Directory Queries & Application Submissions', () => {
     expect(fetched?.mapUrl).toBe(shortMapUrl);
   });
 
-  it('defines updated 3-plan pricing, photo limits, and independent applications', async () => {
-    expect(PACKAGE_PHOTO_LIMITS.standard_lifetime).toBe(3);
-    expect(PACKAGE_PHOTO_LIMITS.premium_monthly).toBe(6);
-    expect(PACKAGE_PHOTO_LIMITS.premium_yearly).toBe(6);
+  it('defines restored Basic & Priority pricing, photo limits, and applications', async () => {
+    expect(PACKAGE_PHOTO_LIMITS.basic).toBe(3);
+    expect(PACKAGE_PHOTO_LIMITS.priority).toBe(6);
 
-    expect(BUSINESS_PLANS.standard_lifetime.name).toBe('Standard Lifetime Listing');
-    expect(BUSINESS_PLANS.standard_lifetime.price).toBe(499);
-    expect(BUSINESS_PLANS.premium_monthly.name).toBe('Premium Monthly');
-    expect(BUSINESS_PLANS.premium_monthly.price).toBe(349);
-    expect(BUSINESS_PLANS.premium_yearly.name).toBe('Premium Yearly');
-    expect(BUSINESS_PLANS.premium_yearly.price).toBe(2499);
+    expect(BUSINESS_PLANS.basic.name).toBe('Basic Listing');
+    expect(BUSINESS_PLANS.basic.pricing).toEqual({ 3: 1499, 6: 2499, 12: 4499 });
+    expect(BUSINESS_PLANS.priority.name).toBe('Priority Listing');
+    expect(BUSINESS_PLANS.priority.pricing).toEqual({ 3: 2499, 6: 3999, 12: 6499 });
 
-    const stdSeed = SEED_PACKAGES.find(p => p.id === 'standard_lifetime');
-    const pmSeed = SEED_PACKAGES.find(p => p.id === 'premium_monthly');
-    const pySeed = SEED_PACKAGES.find(p => p.id === 'premium_yearly');
-    expect(stdSeed?.photoLimit).toBe(3);
-    expect(stdSeed?.annualPrice).toBe(499);
-    expect(pmSeed?.photoLimit).toBe(6);
-    expect(pmSeed?.pricePerMonth).toBe(349);
-    expect(pySeed?.photoLimit).toBe(6);
-    expect(pySeed?.annualPrice).toBe(2499);
+    const basicSeed = SEED_PACKAGES.find(p => p.id === 'basic');
+    const prioritySeed = SEED_PACKAGES.find(p => p.id === 'priority');
+    expect(basicSeed?.photoLimit).toBe(3);
+    expect(basicSeed?.annualPrice).toBe(4499);
+    expect(prioritySeed?.photoLimit).toBe(6);
+    expect(prioritySeed?.annualPrice).toBe(6499);
 
     const appRes = await ApplicationService.submitApplication({
       businessName: 'Vidisha Subscription Test Shop',
@@ -247,14 +241,15 @@ describe('Business Directory Queries & Application Submissions', () => {
       categoryId: 'cat-home-repair',
       address: 'Bada Bazar, Vidisha',
       locality: 'Bada Bazar',
-      description: 'Testing direct Premium Yearly application.',
+      description: 'Testing direct Priority 1 Year application.',
       services: ['Retail'],
-      requestedPackage: 'premium_yearly',
+      requestedPackage: 'priority',
+      subscriptionDuration: 12,
       consentTerms: true,
     });
     expect(appRes.success).toBe(true);
-    expect(appRes.application?.requestedPackage).toBe('premium_yearly');
-    expect(appRes.application?.expectedAmount).toBe(2499);
+    expect(appRes.application?.requestedPackage).toBe('priority');
+    expect(appRes.application?.expectedAmount).toBe(6499);
   });
 
   it('sorts public listings strictly Premium above Standard and rotates Standard listings on refresh', async () => {

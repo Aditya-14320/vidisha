@@ -181,21 +181,21 @@ export const CategoryDetailPage: React.FC = () => {
       </Link>
 
       {/* Category Hero Banner */}
-      <div className="bg-gradient-to-r from-[#17171d] via-[#1f1f26] to-[#141418] text-navy-900 rounded-3xl p-5 sm:p-8 shadow-2xl mb-7 sm:mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6 border border-gold-500/30 relative overflow-hidden">
+      <div className="bg-gradient-to-r from-navy-900 via-navy-850 to-navy-950 text-white rounded-3xl p-5 sm:p-8 shadow-luxury mb-7 sm:mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6 border border-gold-500/35 relative overflow-hidden">
         <div className="flex items-start sm:items-center space-x-4 sm:space-x-5 relative z-10">
-          <div className="w-14 h-14 sm:w-18 sm:h-18 rounded-2xl bg-[#0e0e11] border border-gold-500/40 p-3 sm:p-4 text-gold-700 flex items-center justify-center shrink-0 shadow-lg">
+          <div className="w-14 h-14 sm:w-18 sm:h-18 rounded-2xl bg-navy-950/80 border border-gold-400/50 p-3 sm:p-4 text-gold-300 flex items-center justify-center shrink-0 shadow-lg">
             <DynamicIcon name={category.icon} className="w-8 h-8 sm:w-10 sm:h-10" />
           </div>
           <div>
             <div className="flex items-center space-x-2 mb-1">
-              <span className="text-[10px] sm:text-xs uppercase font-bold tracking-widest text-gold-700">
+              <span className="text-[10px] sm:text-xs uppercase font-bold tracking-widest text-gold-300">
                 VIDISHACITY BUSINESS
               </span>
             </div>
-            <h1 className="font-serif text-xl sm:text-3xl font-bold text-navy-900 tracking-tight">
+            <h1 className="font-serif text-xl sm:text-3xl font-bold text-white tracking-tight">
               {h1Text}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-700 mt-1.5 max-w-2xl leading-relaxed font-light">
+            <p className="text-xs sm:text-sm text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
               {introText}
             </p>
           </div>
@@ -335,7 +335,7 @@ export const CategoryDetailPage: React.FC = () => {
             <Link
               key={loc}
               to={getLocalityCanonicalPath(loc)}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-ivory-200 hover:bg-gold-500 hover:text-navy-950 text-xs font-semibold text-slate-800 border border-[#2e2e3a] transition-all"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-ivory-200 hover:bg-gold-500 hover:text-navy-950 text-xs font-semibold text-navy-900 border border-ivory-300 transition-all"
             >
               <MapPin className="w-3.5 h-3.5 text-gold-700" />
               <span>{loc}</span>
@@ -345,7 +345,7 @@ export const CategoryDetailPage: React.FC = () => {
 
         {relatedCategories.length > 0 && (
           <div className="pt-4 border-t border-ivory-200">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">
               Related Categories in Vidisha
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -353,14 +353,14 @@ export const CategoryDetailPage: React.FC = () => {
                 <Link
                   key={rel.id}
                   to={getCategoryCanonicalPath(rel)}
-                  className="px-3.5 py-1.5 rounded-xl bg-ivory-200 hover:border-gold-500/50 text-xs font-medium text-slate-700 hover:text-gold-700 border border-[#2e2e3a] transition-colors"
+                  className="px-3.5 py-1.5 rounded-xl bg-ivory-200 hover:border-gold-500 text-xs font-medium text-navy-900 hover:text-gold-800 border border-ivory-300 transition-colors"
                 >
                   {rel.name} ({rel.businessCount})
                 </Link>
               ))}
               <Link
                 to="/shops-in-vidisha"
-                className="px-3.5 py-1.5 rounded-xl bg-ivory-200 hover:border-gold-500/50 text-xs font-medium text-gold-700 border border-[#2e2e3a] transition-colors"
+                className="px-3.5 py-1.5 rounded-xl bg-ivory-200 hover:border-gold-500 text-xs font-semibold text-gold-800 border border-ivory-300 transition-colors"
               >
                 All Shops in Vidisha
               </Link>
@@ -387,12 +387,12 @@ export const CategoryDetailPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
             {editorial.highlights.map((h, idx) => (
-              <div key={idx} className="p-5 rounded-2xl bg-ivory-200 border border-[#2e2e3a]">
-                <div className="w-8 h-8 rounded-full bg-gold-500/10 text-gold-700 font-bold text-xs flex items-center justify-center mb-3">
+              <div key={idx} className="p-5 rounded-2xl bg-ivory-100 border border-ivory-300">
+                <div className="w-8 h-8 rounded-full bg-gold-100 text-gold-800 font-bold text-xs flex items-center justify-center mb-3">
                   0{idx + 1}
                 </div>
                 <h3 className="font-bold text-sm text-navy-900 mb-2">{h.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed font-light">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   {h.description}
                 </p>
               </div>
@@ -400,12 +400,12 @@ export const CategoryDetailPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-ivory-300 text-xs text-slate-700">
-            <div className="p-4 bg-[#101014] rounded-xl border border-[#22222a]">
-              <strong className="text-gold-700 block mb-1">Locality Advice:</strong>
+            <div className="p-4 bg-ivory-100 rounded-xl border border-ivory-300">
+              <strong className="text-gold-800 block mb-1">Locality Advice:</strong>
               {editorial.localitiesAdvice}
             </div>
-            <div className="p-4 bg-[#101014] rounded-xl border border-[#22222a]">
-              <strong className="text-gold-700 block mb-1">Visiting Tips:</strong>
+            <div className="p-4 bg-ivory-100 rounded-xl border border-ivory-300">
+              <strong className="text-gold-800 block mb-1">Visiting Tips:</strong>
               {editorial.bookingAdvice}
             </div>
           </div>
@@ -447,7 +447,7 @@ export const CategoryDetailPage: React.FC = () => {
                       />
                     </button>
                     {isOpen && (
-                      <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed font-light border-t border-[#24242e]">
+                      <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-slate-700 leading-relaxed border-t border-ivory-300">
                         {faq.answer}
                       </div>
                     )}

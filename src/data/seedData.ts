@@ -215,59 +215,43 @@ export const SEED_CATEGORIES: Category[] = [
 
 export const SEED_PACKAGES: ListingPackageConfig[] = [
   {
-    id: 'standard_lifetime',
-    name: 'Standard Lifetime Listing',
-    pricePerMonth: 499,
-    annualPrice: 499,
-    photoLimit: 3,
-    description: 'One-time ₹499 payment for a permanent business listing (subject to continued platform operation and listing eligibility) with up to 3 photos.',
-    features: [
-      'Permanent business listing',
-      'Maximum 3 business photos',
-      'Business name, category & description',
-      'Phone number & WhatsApp contact',
-      'Full address, locality & Google Maps',
-      'Opening hours & weekly off',
-      'Standard directory placement',
-      'Dedicated business profile URL'
-    ]
-  },
-  {
-    id: 'premium_monthly',
-    name: 'Premium Monthly',
-    pricePerMonth: 349,
-    photoLimit: 6,
-    description: '30-day Premium subscription with 6 photos, Premium badge, priority placement, featured profile & offers promotion. Does not include permanent listing.',
-    features: [
-      'Business listing for 30 days',
-      'Maximum 6 business photos',
-      'Premium badge',
-      'Priority placement',
-      'Featured business profile',
-      'Offers promotion',
-      'Enhanced business visibility',
-      'Phone, WhatsApp, Maps & timings'
-    ]
-  },
-  {
-    id: 'premium_yearly',
-    name: 'Premium Yearly',
-    pricePerMonth: Math.round(2499 / 12),
-    annualPrice: 2499,
+    id: 'priority',
+    name: 'Priority Listing',
+    pricePerMonth: Math.round(6499 / 12),
+    annualPrice: 6499,
     photoLimit: 6,
     isPopular: true,
-    description: '365-day Premium subscription with 6 photos, Premium badge, priority placement, featured profile & offers promotion. Does not include permanent listing.',
+    description: 'High-visibility paid placement above standard listings. 3 Months ₹2,499 | 6 Months ₹3,999 | 1 Year ₹6,499.',
     features: [
-      'Business listing for 365 days',
-      'Maximum 6 business photos',
-      'Premium badge',
-      'Priority placement',
-      'Featured business profile',
-      'Offers promotion',
-      'Enhanced business visibility',
-      'Phone, WhatsApp, Maps & timings'
-    ]
-  }
+      '6 Business Photos',
+      'Priority Placement Above Standard Paid Listings',
+      'Gold Priority Badge',
+      'All Basic Listing Features',
+      '1 Month Offers Page Promotion',
+      '1 Eligible In-Store Offer/Campaign',
+      '7-Day Homepage Slide Banner',
+    ],
+  },
+  {
+    id: 'basic',
+    name: 'Basic Listing',
+    pricePerMonth: Math.round(4499 / 12),
+    annualPrice: 4499,
+    photoLimit: 3,
+    description: 'Standard verified business listing with Call, WhatsApp, Maps & custom URL. 3 Months ₹1,499 | 6 Months ₹2,499 | 1 Year ₹4,499.',
+    features: [
+      '3 Business Photos',
+      'Standard Directory Listing',
+      'Verified Merchant Badge',
+      'Call Button',
+      'WhatsApp Button',
+      'Full Business Address',
+      'Locality and Google Maps Location',
+      'Business Opening Hours',
+      'Business Description',
+      'Custom Business Profile URL',
+    ],
+  },
 ];
 
 export const SEED_SETTINGS: AppSettings = {

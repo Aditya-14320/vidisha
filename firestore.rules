@@ -7,122 +7,253 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Server-enforced administrator role check
-    function isAdmin() {
+    function adminDocPath() {
+      return /databases/$(database)/documents/adminUsers/$(request.auth.uid);
+    }
+
+    function hasAdminDoc() {
+      return exists(adminDocPath());
+    }
+
+    function adminDoc() {
+      return get(adminDocPath()).data;
+    }
+
+    // Main Admin (Owner) check:
+    // Preserves existing admin accounts (token.admin == true or adminUsers role 'admin'/'superadmin'/'main_admin')
+    // while strictly excluding Staff Admin accounts and disabled accounts.
+    function isMainAdmin() {
       return isAuthenticated() && (
-        request.auth.token.admin == true ||
-        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        request.auth.token.role == 'main_admin' ||
+        request.auth.token.role == 'superadmin' ||
+        (
+          request.auth.token.admin == true &&
+          request.auth.token.role != 'staff' &&
+          request.auth.token.role != 'disabled'
+        ) ||
+        (
+          hasAdminDoc() &&
+          adminDoc().role in ['admin', 'superadmin', 'main_admin'] &&
+          adminDoc().get('isActive', true) != false
+        )
       );
     }
 
-    // Categories: Public can read, only admin can write
+    // Active Staff Admin check:
+    // Requires Firestore adminUsers/{uid}.isActive == true so deactivation takes effect immediately
+    // even before a cached Firebase ID token expires.
+    function isStaffAdmin() {
+      return isAuthenticated() && !isMainAdmin() && (
+        (
+          hasAdminDoc() &&
+          adminDoc().role == 'staff' &&
+          adminDoc().isActive == true
+        ) ||
+        (
+          request.auth.token.role == 'staff' &&
+          request.auth.token.staff == true &&
+          (!hasAdminDoc() || adminDoc().isActive == true)
+        )
+      );
+    }
+
+    // Fields that Staff Admin and business owners are NEVER allowed to modify or spoof
+    function protectedBusinessFields() {
+      return [
+        'approvalStatus',
+        'paymentStatus',
+        'subscriptionStatus',
+        'planId',
+        'planName',
+        'planPrice',
+        'subscriptionDuration',
+        'activatedAt',
+        'isTop10',
+        'top10Position',
+        'isSponsored',
+        'isPublished',
+        'listingExpiresAt',
+        'listingStartAt',
+        'packageId',
+        'hasStandardLifetime',
+        'standardActivatedAt',
+        'premiumStatus',
+        'premiumPlan',
+        'premiumStartAt',
+        'premiumExpiresAt',
+        'subscriptionHistory',
+        'lastPlanChangeAt',
+        'approvedByUid',
+        'approvedByName',
+        'approvedAt',
+        'rejectedByUid',
+        'rejectedByName',
+        'rejectedAt',
+        'rejectionReason',
+        'createdByUid',
+        'createdByName',
+        'createdByRole',
+        'createdAt',
+        'ownerUid'
+      ];
+    }
+
+    // Categories: Public can read, only Main Admin can write
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
 
     // Businesses:
-    // - Public can read businesses across all devices
-    // - Admin has full control
-    // - Business owners (if linked via ownerUid) can update non-critical presentation fields only
+    // - Public can read ONLY approved businesses
+    // - Main Admin has full read/create/update/delete control
+    // - Active Staff Admin can:
+    //   * read ONLY their own created listings (createdByUid == request.auth.uid)
+    //   * create ONLY pending, unpublished, unpaid listings attributed to themselves
+    //   * update ONLY non-protected fields on their own created listings
+    //   * NEVER delete any business, NEVER edit other businesses, NEVER change approval/publish/payment status
+    // - Linked business owners can read & update non-protected presentation fields on their own listing
     match /businesses/{businessId} {
-      allow read: if true;
-      allow create: if isAdmin();
-      allow update: if isAdmin() || (
-        isAuthenticated() &&
-        resource.data.ownerUid == request.auth.uid &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-          'approvalStatus',
-          'paymentStatus',
-          'isTop10',
-          'top10Position',
-          'isSponsored',
-          'isPublished',
+      allow read: if
+        resource.data.approvalStatus == 'approved' ||
+        isMainAdmin() ||
+        (isStaffAdmin() && resource.data.createdByUid == request.auth.uid) ||
+        (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isMainAdmin() || (
+        isStaffAdmin() &&
+        request.resource.data.approvalStatus == 'pending' &&
+        request.resource.data.isPublished == false &&
+        request.resource.data.paymentStatus == 'unpaid' &&
+        request.resource.data.get('subscriptionStatus', 'pending') == 'pending' &&
+        request.resource.data.get('planId', 'basic') in ['basic', 'priority'] &&
+        request.resource.data.get('subscriptionDuration', 3) in [3, 6, 12] &&
+        request.resource.data.createdByUid == request.auth.uid &&
+        request.resource.data.createdByRole == 'staff' &&
+        request.resource.data.createdByName is string &&
+        request.resource.data.createdByName.size() > 0 &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.updatedAt is string &&
+        request.resource.data.get('isTop10', false) == false &&
+        request.resource.data.get('isSponsored', false) == false &&
+        request.resource.data.get('hasStandardLifetime', false) == false &&
+        request.resource.data.get('premiumStatus', 'none') == 'none' &&
+        !request.resource.data.keys().hasAny([
+          'activatedAt',
           'listingExpiresAt',
           'listingStartAt',
-          'packageId',
-          'hasStandardLifetime',
+          'approvedByUid',
+          'approvedByName',
+          'approvedAt',
+          'rejectedByUid',
+          'rejectedByName',
+          'rejectedAt',
+          'rejectionReason',
           'standardActivatedAt',
-          'premiumStatus',
-          'premiumPlan',
           'premiumStartAt',
           'premiumExpiresAt',
-          'subscriptionHistory',
-          'lastPlanChangeAt'
+          'subscriptionHistory'
         ])
       );
-      allow delete: if isAdmin();
+
+      allow update: if isMainAdmin() || (
+        isStaffAdmin() &&
+        resource.data.createdByUid == request.auth.uid &&
+        request.resource.data.updatedAt is string &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedBusinessFields())
+      ) || (
+        isAuthenticated() &&
+        resource.data.ownerUid == request.auth.uid &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(protectedBusinessFields())
+      );
+
+      allow delete: if isMainAdmin();
     }
 
-    // Top 10 Listing Slots: Read-only for public; only administrators can modify
+    // Top 10 Listing Slots: Read-only for public; only Main Admin can modify
     match /listingSlots/{slotId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
 
-    // Offers: Public can view active offers (or all offers if unauthenticated query), admin can manage
+    // Offers: Public can view, Main Admin can manage
     match /offers/{offerId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
 
     // Offer Claims: Authenticated users can claim and see their own claims
     match /offerClaims/{claimId} {
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isMainAdmin());
       allow create: if isAuthenticated();
-      allow update, delete: if isAdmin();
+      allow update, delete: if isMainAdmin();
     }
 
-    // Listing Applications: Users can submit applications, admins manage them
+    // Listing Applications: Public can submit, only Main Admin (or owner) reads, Main Admin manages
     match /listingApplications/{appId} {
       allow create: if true;
-      allow read: if isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
-      allow update, delete: if isAdmin();
+      allow read: if isMainAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isMainAdmin();
     }
 
-    // Banners & Banner Packages
+    // Banners & Banner Packages: Public read, Main Admin write
     match /banners/{bannerId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
     match /bannerPackages/{packageId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
 
-    // Payments (alias for payments collection)
+    // Payments & Receipts: Strictly Main Admin only (blocked for Staff Admin)
     match /payments/{paymentId} {
-      allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow read, write: if isMainAdmin();
     }
 
-    // Global App Settings: Public read, admin write
+    // Global App Settings (including pricing/packages/SEO settings): Public read, Main Admin write
     match /appSettings/{docId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
 
-    // Localities: Public read, admin write
+    // Localities: Public read, Main Admin write
     match /localities/{localityId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isMainAdmin();
     }
 
-    // User Reports: Anyone can submit a report, admin reads and manages
+    // User Reports: Anyone can submit a report, Main Admin reads and manages
     match /reports/{reportId} {
       allow create: if true;
-      allow read, update, delete: if isAdmin();
+      allow read, update, delete: if isMainAdmin();
     }
 
-    // Audit Logs: Strictly admin only
+    // Audit Logs:
+    // - Only Main Admin can read, update, or delete audit logs
+    // - Active Staff Admin can ONLY append their own business submission/edit events
     match /auditLogs/{logId} {
-      allow read, write: if isAdmin();
+      allow read, update, delete: if isMainAdmin();
+      allow create: if isMainAdmin() || (
+        isStaffAdmin() &&
+        request.resource.data.performedByUid == request.auth.uid &&
+        request.resource.data.targetType == 'business' &&
+        request.resource.data.action in ['STAFF_BUSINESS_CREATED', 'STAFF_BUSINESS_UPDATED']
+      );
     }
 
-    // Admin Users Directory
+    // Admin Users Directory:
+    // - Main Admin can read/list all admin & staff accounts and manage them
+    // - Any authenticated user can read ONLY their own document (to verify role on login)
+    // - Staff Admin CANNOT modify any adminUser document (including their own role/isActive)
     match /adminUsers/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      allow read: if isMainAdmin() || (isAuthenticated() && request.auth.uid == userId);
+      allow write: if isMainAdmin();
+    }
+
+    // Default deny any other collections
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

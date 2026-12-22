@@ -97,13 +97,18 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business, priorityBa
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 items-center z-10">
           {isPremium ? (
-            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-navy-900/95 text-gold-300 border border-gold-400/50 uppercase tracking-wider shadow-sm">
+            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-navy-900/95 text-gold-300 border border-gold-400/60 uppercase tracking-wider shadow-sm">
               <Star className="w-3 h-3 fill-gold-400 text-gold-400" />
-              <span>{priorityBadge || 'Premium'}</span>
+              <span>{priorityBadge || 'Gold Priority • Paid'}</span>
             </span>
           ) : priorityBadge ? (
             <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/95 text-navy-900 border border-ivory-300 uppercase tracking-wider shadow-sm">
               <span>{priorityBadge}</span>
+            </span>
+          ) : business.approvalStatus === 'approved' ? (
+            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/95 text-emerald-800 border border-emerald-200 uppercase tracking-wider shadow-sm">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <span>Verified Merchant</span>
             </span>
           ) : null}
         </div>

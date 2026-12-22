@@ -204,17 +204,17 @@ export const AdvertisePage: React.FC = () => {
       />
 
       {/* 1. Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-[#17171d] via-[#1f1f26] to-[#141418] border-b border-ivory-200 text-navy-900">
+      <section className="relative overflow-hidden bg-gradient-to-r from-navy-900 via-navy-850 to-navy-950 border-b border-navy-800 text-white">
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gold-700 bg-black/60 border border-gold-500/30 px-3 py-1 rounded-full mb-5 shadow">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-gold-300 bg-navy-950/70 border border-gold-400/40 px-3 py-1 rounded-full mb-5 shadow">
             <Megaphone className="w-3.5 h-3.5" />
             Sponsored Advertising
           </span>
 
-          <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight mb-4">
+          <h1 className="font-serif text-3xl sm:text-5xl font-bold text-white tracking-tight mb-4">
             Advertise on VIDISHACITY BUSINESS
           </h1>
-          <p className="text-base sm:text-lg text-slate-700 max-w-2xl mx-auto leading-relaxed font-light">
+          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
             Reach thousands of local consumers across Vidisha&apos;s premier business directory. Promote your brand where it matters most.
           </p>
 
@@ -406,12 +406,12 @@ export const AdvertisePage: React.FC = () => {
 
       {/* 6. Bottom CTA */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
-        <div className="bg-gradient-to-r from-[#17171e] via-[#1f1f28] to-[#141418] rounded-3xl px-6 sm:px-12 py-12 sm:py-16 text-navy-900 border border-gold-500/30 relative overflow-hidden">
+        <div className="bg-gradient-to-r from-navy-900 via-navy-850 to-navy-950 rounded-3xl px-6 sm:px-12 py-12 sm:py-16 text-white border border-gold-500/35 shadow-luxury relative overflow-hidden">
           <div className="relative">
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight mb-3 text-navy-900">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight mb-3 text-white">
               Ready to Grow Your Business?
             </h2>
-            <p className="text-slate-700 text-sm sm:text-base max-w-lg mx-auto mb-8 leading-relaxed font-light">
+            <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto mb-8 leading-relaxed">
               Get your brand in front of thousands of local consumers in Vidisha. Start your banner campaign today.
             </p>
 

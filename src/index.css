@@ -19,6 +19,20 @@
   h1, h2, h3, .font-serif {
     letter-spacing: -0.015em;
   }
+
+  /* Base select defaults inside @layer base so Tailwind utility classes always override cleanly */
+  select {
+    height: 2.5rem;
+    line-height: 1.25rem;
+    background-color: #ffffff;
+    color: #111827;
+  }
+
+  select option {
+    background-color: #ffffff;
+    color: #111827;
+    padding: 8px 12px;
+  }
 }
 
 /* =========================================================================
@@ -189,30 +203,20 @@ form.admin-form select option:checked {
   color: #94a3b8 !important;
 }
 
-/* Ensure form controls behave consistently with clean borders & padding */
-select {
-  height: 2.5rem;
-  line-height: 1.25rem;
-  background-color: #ffffff;
-  color: #1e293b;
-}
-
-select option {
-  background-color: #ffffff;
-  color: #1e293b;
-  padding: 8px 12px;
-}
-
-/* Dark theme select inputs (public website) */
+/* Dark theme select inputs (public website dark modals & sections) */
 .dark-select,
 .bg-dark-900 select,
-.bg-dark-950 select {
+.bg-dark-950 select,
+.bg-navy-900 select,
+.bg-navy-950 select {
   background-color: #18181b;
   color: #ffffff;
 }
 .dark-select option,
 .bg-dark-900 select option,
-.bg-dark-950 select option {
+.bg-dark-950 select option,
+.bg-navy-900 select option,
+.bg-navy-950 select option {
   background-color: #18181b;
   color: #ffffff;
 }

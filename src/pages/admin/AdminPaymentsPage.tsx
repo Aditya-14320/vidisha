@@ -13,18 +13,37 @@ import {
   ActivePlanId,
   BUSINESS_PLANS,
   Business,
+  CorePlanId,
+  OFFICIAL_PLAN_PRICING,
   PaymentRecord,
+  SUBSCRIPTION_DURATIONS,
+  SubscriptionDurationMonths,
 } from '../../types';
 import { PaymentService } from '../../services/paymentService';
 import { StorageService } from '../../services/storageService';
 import { useAuth } from '../../context/AuthContext';
-import { computePlanPeriod, generateReceiptNumber } from '../../utils/subscriptionHelpers';
+import {
+  computePlanPeriod,
+  formatDurationLabel,
+  generateReceiptNumber,
+  getAuthoritativePlanPrice,
+} from '../../utils/subscriptionHelpers';
 import { PaymentReceiptModal } from '../../components/common/PaymentReceiptModal';
 
 export const AdminPaymentsPage: React.FC = () => {
   const { currentUser } = useAuth();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [pricing, setPricing] = useState<Record<CorePlanId, Record<SubscriptionDurationMonths, number>>>({
+    basic: { ...OFFICIAL_PLAN_PRICING.basic },
+    priority: { ...OFFICIAL_PLAN_PRICING.priority },
+  });
+  const [editingPricing, setEditingPricing] = useState(false);
+  const [pricingDraft, setPricingDraft] = useState<Record<CorePlanId, Record<SubscriptionDurationMonths, number>>>({
+    basic: { ...OFFICIAL_PLAN_PRICING.basic },
+    priority: { ...OFFICIAL_PLAN_PRICING.priority },
+  });
+  const [savingPricing, setSavingPricing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [receiptPayment, setReceiptPayment] = useState<PaymentRecord | null>(null);
@@ -32,27 +51,47 @@ export const AdminPaymentsPage: React.FC = () => {
 
   // Manual verified payment form
   const [businessId, setBusinessId] = useState('');
-  const [planId, setPlanId] = useState<ActivePlanId>('standard_lifetime');
+  const [planId, setPlanId] = useState<ActivePlanId>('priority');
+  const [durationMonths, setDurationMonths] = useState<SubscriptionDurationMonths>(3);
   const [paymentMethod, setPaymentMethod] = useState<PaymentRecord['paymentMethod']>('upi');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [receiptNotes, setReceiptNotes] = useState('');
 
   const selectedPlan = BUSINESS_PLANS[planId];
+  const selectedPrice = getAuthoritativePlanPrice(planId, durationMonths, pricing);
 
   const loadData = async () => {
     setLoading(true);
-    const [pays, bizList] = await Promise.all([
+    const [pays, bizList, livePricing] = await Promise.all([
       PaymentService.getPayments(),
       StorageService.getBusinesses(),
+      StorageService.getPlanPricing(),
     ]);
     setPayments(pays);
     setBusinesses(bizList);
+    setPricing(livePricing);
+    setPricingDraft(livePricing);
     setLoading(false);
   };
 
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleSavePricing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPricing(true);
+    try {
+      const saved = await StorageService.savePlanPricing(pricingDraft, currentUser?.email || 'main_admin');
+      setPricing(saved);
+      setEditingPricing(false);
+      setMessage('Official package pricing updated successfully.');
+    } catch (err: any) {
+      setMessage(`Failed to update pricing: ${err?.message || 'Permission denied'}`);
+    } finally {
+      setSavingPricing(false);
+    }
+  };
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,20 +103,27 @@ export const AdminPaymentsPage: React.FC = () => {
     const biz = businesses.find((b) => b.id === businessId);
     if (!biz) return;
 
-    const period = computePlanPeriod(planId, biz, new Date());
+    const now = new Date();
+    const period = computePlanPeriod(planId, biz, now, durationMonths);
 
     const created = await PaymentService.recordPayment({
       businessId: biz.id,
       businessName: biz.name,
-      amount: selectedPlan.price, // strictly enforced from authoritative catalog
+      amount: selectedPrice,
       currency: 'INR',
       packageId: planId,
-      packageName: selectedPlan.name,
+      packageName: `${selectedPlan.name} (${period.validityLabel})`,
+      planId,
+      planName: selectedPlan.name,
+      planPrice: selectedPrice,
+      subscriptionDuration: durationMonths,
+      activatedAt: now.toISOString(),
+      listingExpiresAt: period.periodEnd,
       validityLabel: period.validityLabel,
       paymentMethod,
       referenceNumber: referenceNumber.trim(),
-      paymentDate: new Date().toISOString().split('T')[0],
-      periodMonths: period.periodDays ? Math.round(period.periodDays / 30) : 0,
+      paymentDate: now.toISOString().split('T')[0],
+      periodMonths: durationMonths,
       periodDays: period.periodDays,
       periodStart: period.periodStart,
       periodEnd: period.periodEnd,
@@ -85,11 +131,11 @@ export const AdminPaymentsPage: React.FC = () => {
       purpose: 'new_listing',
       recordedBy: currentUser?.email || 'admin',
       verifiedBy: currentUser?.email || 'admin',
-      verifiedAt: new Date().toISOString(),
+      verifiedAt: now.toISOString(),
       receiptNotes: receiptNotes.trim() || undefined,
     });
 
-    setMessage(`Verified payment of ₹${created.amount.toLocaleString('en-IN')} recorded for "${biz.name}" (Receipt ${created.receiptNumber}).`);
+    setMessage(`Verified payment of ₹${created.amount.toLocaleString('en-IN')} recorded for "${biz.name}" — ${period.validityLabel}, expires ${period.periodEnd} (Receipt ${created.receiptNumber}).`);
     setShowModal(false);
     setReferenceNumber('');
     setReceiptNotes('');
@@ -140,7 +186,7 @@ export const AdminPaymentsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Payments, Verification &amp; Receipts</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Verify actual UPI/bank transactions before activating Standard Lifetime (₹499), Premium Monthly (₹349), or Premium Yearly (₹2,499).
+            Verify actual UPI/bank transactions before activating Basic Listing (₹{pricing.basic[3]}/₹{pricing.basic[6]}/₹{pricing.basic[12]}) or Priority Listing (₹{pricing.priority[3]}/₹{pricing.priority[6]}/₹{pricing.priority[12]}).
           </p>
         </div>
 
@@ -176,6 +222,86 @@ export const AdminPaymentsPage: React.FC = () => {
           <span className="text-xs text-slate-500 font-semibold">Awaiting Verification</span>
           <p className="text-2xl font-black text-amber-600 mt-1">{payments.filter((p) => p.status === 'pending').length}</p>
         </div>
+      </div>
+
+      {/* Main Admin Official Pricing Control */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Official Package Pricing (Owner Only)</h2>
+            <p className="text-[11px] text-slate-500">Calendar-month pricing saved in Firestore appSettings/pricing.</p>
+          </div>
+          {!editingPricing && (
+            <button
+              onClick={() => {
+                setPricingDraft({ basic: { ...pricing.basic }, priority: { ...pricing.priority } });
+                setEditingPricing(true);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+            >
+              Edit Prices
+            </button>
+          )}
+        </div>
+
+        {editingPricing ? (
+          <form onSubmit={handleSavePricing} className="space-y-3 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(['priority', 'basic'] as const).map((pKey) => (
+                <div key={pKey} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">
+                    {pKey === 'priority' ? 'Priority Listing' : 'Basic Listing'}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([3, 6, 12] as const).map((m) => (
+                      <div key={m}>
+                        <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">
+                          {formatDurationLabel(m)} (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          required
+                          value={pricingDraft[pKey][m]}
+                          onChange={(e) =>
+                            setPricingDraft((prev) => ({
+                              ...prev,
+                              [pKey]: { ...prev[pKey], [m]: Number(e.target.value) },
+                            }))
+                          }
+                          className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditingPricing(false)} className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold">
+                Cancel
+              </button>
+              <button type="submit" disabled={savingPricing} className="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-bold disabled:opacity-50">
+                {savingPricing ? 'Saving...' : 'Save Official Prices'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <span className="font-bold text-amber-950">Priority Listing:</span>{' '}
+              <span className="text-amber-900 font-semibold">
+                3M ₹{pricing.priority[3].toLocaleString('en-IN')} • 6M ₹{pricing.priority[6].toLocaleString('en-IN')} • 1Y ₹{pricing.priority[12].toLocaleString('en-IN')}
+              </span>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span className="font-bold text-slate-900">Basic Listing:</span>{' '}
+              <span className="text-slate-700 font-semibold">
+                3M ₹{pricing.basic[3].toLocaleString('en-IN')} • 6M ₹{pricing.basic[6].toLocaleString('en-IN')} • 1Y ₹{pricing.basic[12].toLocaleString('en-IN')}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
@@ -269,19 +395,36 @@ export const AdminPaymentsPage: React.FC = () => {
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block font-bold mb-1">Plan (Server-Locked Pricing) *</label>
-                <select value={planId} onChange={(e) => setPlanId(e.target.value as ActivePlanId)} className="w-full px-3 py-2 rounded-xl border border-slate-300">
-                  {ACTIVE_PLAN_LIST.map((pl) => (
-                    <option key={pl.id} value={pl.id}>
-                      {pl.name} — ₹{pl.price.toLocaleString('en-IN')} ({pl.validityLabel})
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold mb-1">Plan *</label>
+                  <select value={planId} onChange={(e) => setPlanId(e.target.value as ActivePlanId)} className="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    {ACTIVE_PLAN_LIST.map((pl) => (
+                      <option key={pl.id} value={pl.id}>
+                        {pl.name} ({pl.photoLimit} photos)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Duration *</label>
+                  <select value={durationMonths} onChange={(e) => setDurationMonths(Number(e.target.value) as SubscriptionDurationMonths)} className="w-full px-3 py-2 rounded-xl border border-slate-300">
+                    {SUBSCRIPTION_DURATIONS.map((opt) => (
+                      <option key={opt.months} value={opt.months}>
+                        {opt.label} — ₹{pricing[planId][opt.months].toLocaleString('en-IN')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
-                <span className="text-slate-600 font-semibold">Authoritative Amount</span>
-                <span className="text-lg font-black text-slate-900">₹{selectedPlan.price.toLocaleString('en-IN')}</span>
+                <div>
+                  <span className="text-slate-600 font-semibold block">Authoritative Amount</span>
+                  <span className="text-[10px] text-slate-500">
+                    Exact calendar-month expiry from activation date: {computePlanPeriod(planId, businesses.find((b) => b.id === businessId), new Date(), durationMonths).periodEnd}
+                  </span>
+                </div>
+                <span className="text-lg font-black text-slate-900">₹{selectedPrice.toLocaleString('en-IN')}</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

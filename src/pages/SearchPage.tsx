@@ -94,7 +94,7 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {/* Main Filter Bar */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-300 shadow-[0_8px_30px_rgba(0,0,0,0.6)] mb-8 space-y-4">
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-300 shadow-card mb-8 space-y-4">
         {/* Top search input row */}
         <div className="flex flex-col md:flex-row gap-3">
           <div className="flex-1 relative">
@@ -162,7 +162,7 @@ export const SearchPage: React.FC = () => {
           {hasFilters && (
             <button
               onClick={clearAllFilters}
-              className="text-xs font-semibold text-rose-400 hover:underline flex items-center space-x-1 transition-colors"
+              className="text-xs font-semibold text-rose-700 hover:underline flex items-center space-x-1 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>Reset All Filters</span>

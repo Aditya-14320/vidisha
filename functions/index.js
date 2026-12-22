@@ -8,7 +8,7 @@
  */
 
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
-const { onRequest } = require('firebase-functions/v2/https');
+const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
@@ -59,55 +59,65 @@ const SEO_RELEVANT_FIELDS = [
 ];
 
 const SERVER_PLAN_CATALOG = {
-  standard_lifetime: { price: 499, validityDays: null, photoLimit: 3 },
-  premium_monthly: { price: 349, validityDays: 30, photoLimit: 6 },
-  premium_yearly: { price: 2499, validityDays: 365, photoLimit: 6 },
+  basic: {
+    name: 'Basic Listing',
+    photoLimit: 3,
+    pricing: { 3: 1499, 6: 2499, 12: 4499 },
+  },
+  priority: {
+    name: 'Priority Listing',
+    photoLimit: 6,
+    pricing: { 3: 2499, 6: 3999, 12: 6499 },
+  },
 };
+
+function parseExpiryDate(raw) {
+  if (!raw) return null;
+  if (typeof raw.toDate === 'function') return raw.toDate();
+  const s = String(raw).trim();
+  if (!s) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T23:59:59.999Z` : s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
 
 function isBusinessPublished(biz, now = new Date()) {
   if (!biz) return false;
   if (biz.approvalStatus !== 'approved') return false;
   if (biz.isPublished === false) return false;
+  if (biz.subscriptionStatus === 'inactive' || biz.subscriptionStatus === 'expired') return false;
 
-  const pkg = String(biz.packageId || '').trim().toLowerCase();
+  const pkg = String(biz.planId || biz.packageId || '').trim().toLowerCase();
   const isPaid = biz.paymentStatus === 'paid';
-  const isLegacyStd = pkg === 'complete' || pkg === 'basic';
+
+  // Legacy permanent Standard Lifetime / Complete records
+  const isLegacyStd = pkg === 'complete' || pkg === 'standard_lifetime' || pkg === 'free';
   let isLegacyStdValid = false;
   if (isLegacyStd && isPaid) {
-    if (!biz.listingExpiresAt) {
-      isLegacyStdValid = true;
-    } else {
-      const raw = biz.listingExpiresAt;
-      const d = typeof raw.toDate === 'function'
-        ? raw.toDate()
-        : new Date(typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T23:59:59.999Z` : raw);
-      isLegacyStdValid = Number.isNaN(d.getTime()) || d >= now;
-    }
+    const exp = parseExpiryDate(biz.listingExpiresAt);
+    isLegacyStdValid = !exp || exp >= now;
   }
-  const hasStandardLifetime =
-    biz.hasStandardLifetime === true ||
-    (pkg === 'standard_lifetime' && isPaid) ||
-    isLegacyStdValid;
+  const hasStandardLifetime = biz.hasStandardLifetime === true || isLegacyStdValid;
 
-  const rawPremiumExpiry =
-    biz.premiumExpiresAt ||
-    ((pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'priority' || pkg === 'premium')
-      ? biz.listingExpiresAt
-      : null);
+  // Restored Basic Listing (3/6/12 calendar months or legacy basic with no expiry)
+  let hasActiveBasic = false;
+  if (pkg === 'basic' && isPaid && biz.paymentStatus !== 'expired') {
+    const exp = parseExpiryDate(biz.listingExpiresAt);
+    hasActiveBasic = !exp || exp >= now;
+  }
 
+  // Priority / legacy Premium Listing
+  const isPriorityPkg =
+    pkg === 'priority' || pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'premium';
+  const rawPremiumExpiry = biz.listingExpiresAt || biz.premiumExpiresAt;
   let hasActivePremium = false;
-  if (rawPremiumExpiry && biz.premiumStatus !== 'expired' && biz.paymentStatus !== 'expired') {
-    const expStr = typeof rawPremiumExpiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawPremiumExpiry)
-      ? `${rawPremiumExpiry}T23:59:59.999Z`
-      : rawPremiumExpiry;
-    const exp =
-      typeof expStr.toDate === 'function' ? expStr.toDate() : new Date(expStr);
-    if (!Number.isNaN(exp.getTime()) && exp >= now && (isPaid || biz.premiumStatus === 'active' || biz.hasStandardLifetime === true)) {
+  if ((isPriorityPkg || biz.premiumStatus === 'active') && biz.premiumStatus !== 'expired' && biz.paymentStatus !== 'expired') {
+    const exp = parseExpiryDate(rawPremiumExpiry);
+    if (exp && exp >= now && (isPaid || biz.premiumStatus === 'active' || biz.hasStandardLifetime === true)) {
       hasActivePremium = true;
     }
   }
 
-  return hasActivePremium || hasStandardLifetime;
+  return hasActivePremium || hasActiveBasic || hasStandardLifetime;
 }
 
 function stableJson(val) {
@@ -541,4 +551,589 @@ ${urls
     logger.error('Failed to generate dynamic sitemap', err);
     res.status(500).send('Failed to generate sitemap');
   }
+});
+
+// =====================================================================
+// TWO-LEVEL ADMIN SYSTEM (Main Admin & Staff Admin)
+// Enforced server-side via Firebase Auth custom claims + Firestore role doc
+// =====================================================================
+
+const MAIN_ADMIN_ROLES = new Set(['main_admin', 'admin', 'superadmin']);
+
+async function getAdminProfileFromServer(authContext) {
+  if (!authContext || !authContext.uid) {
+    throw new HttpsError('unauthenticated', 'Authentication required.');
+  }
+
+  const uid = authContext.uid;
+  const token = authContext.token || {};
+  const snap = await db.collection('adminUsers').doc(uid).get();
+  const data = snap.exists ? snap.data() : null;
+
+  const tokenIsMainAdmin =
+    token.role === 'main_admin' ||
+    token.role === 'superadmin' ||
+    (token.admin === true && token.role !== 'staff' && token.role !== 'disabled');
+
+  const docIsMainAdmin =
+    Boolean(data) &&
+    MAIN_ADMIN_ROLES.has(data.role) &&
+    data.isActive !== false;
+
+  if (tokenIsMainAdmin || docIsMainAdmin) {
+    return {
+      uid,
+      email: token.email || data?.email || '',
+      name: data?.name || token.name || token.email || 'Main Admin',
+      role: 'main_admin',
+      isActive: true,
+    };
+  }
+
+  const docIsActiveStaff =
+    Boolean(data) &&
+    data.role === 'staff' &&
+    data.isActive === true;
+
+  const tokenIsStaff =
+    token.role === 'staff' &&
+    token.staff === true &&
+    (!data || data.isActive === true);
+
+  if (docIsActiveStaff || tokenIsStaff) {
+    return {
+      uid,
+      email: token.email || data?.email || '',
+      name: data?.name || token.name || token.email || 'Staff Admin',
+      role: 'staff',
+      isActive: true,
+    };
+  }
+
+  throw new HttpsError('permission-denied', 'Account does not have active admin permissions.');
+}
+
+async function verifyMainAdmin(request) {
+  const profile = await getAdminProfileFromServer(request.auth);
+  if (profile.role !== 'main_admin') {
+    throw new HttpsError('permission-denied', 'Only Main Admin can perform this action.');
+  }
+  return profile;
+}
+
+async function writeServerAuditLog({ action, actor, targetType, targetId, targetName, details }) {
+  const id = `aud-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  await db.collection('auditLogs').doc(id).set({
+    id,
+    action,
+    performedBy: actor.name || actor.email || actor.uid,
+    performedByUid: actor.uid,
+    performedByRole: actor.role,
+    targetType,
+    targetId,
+    targetName: targetName || targetId,
+    details: details || {},
+    timestamp: new Date().toISOString(),
+  });
+}
+
+function sanitizeBusinessProfileFields(input) {
+  const allowedStringFields = [
+    'name',
+    'slug',
+    'categoryId',
+    'categoryName',
+    'categorySlug',
+    'subcategory',
+    'description',
+    'phone',
+    'whatsapp',
+    'email',
+    'address',
+    'locality',
+    'mapUrl',
+    'logoUrl',
+    'coverImageUrl',
+    'weeklyOff',
+    'websiteUrl',
+    'priceRange',
+  ];
+
+  const clean = {};
+  for (const field of allowedStringFields) {
+    if (typeof input[field] === 'string') {
+      clean[field] = input[field].trim();
+    }
+  }
+
+  if (typeof input.openingHours === 'string') {
+    clean.openingHours = input.openingHours.trim();
+  } else if (input.openingHours && typeof input.openingHours === 'object' && !Array.isArray(input.openingHours)) {
+    clean.openingHours = input.openingHours;
+  }
+
+  if (Array.isArray(input.services)) {
+    clean.services = input.services
+      .map((s) => String(s || '').trim())
+      .filter(Boolean)
+      .slice(0, 50);
+  }
+
+  if (Array.isArray(input.gallery)) {
+    clean.gallery = input.gallery
+      .map((url) => String(url || '').trim())
+      .filter((url) => /^https?:\/\//i.test(url))
+      .slice(0, 6);
+  }
+
+  if (Array.isArray(input.catalog)) {
+    clean.catalog = input.catalog
+      .filter((item) => item && typeof item.name === 'string' && item.name.trim())
+      .slice(0, 100)
+      .map((item) => {
+        const entry = { name: item.name.trim() };
+        if (item.price !== undefined && item.price !== null && !Number.isNaN(Number(item.price))) {
+          entry.price = Number(item.price);
+        }
+        if (typeof item.description === 'string' && item.description.trim()) {
+          entry.description = item.description.trim();
+        }
+        return entry;
+      });
+  }
+
+  if (input.coordinates && typeof input.coordinates === 'object') {
+    const lat = Number(input.coordinates.lat);
+    const lng = Number(input.coordinates.lng);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+      clean.coordinates = { lat, lng };
+    }
+  }
+
+  if (input.socialLinks && typeof input.socialLinks === 'object') {
+    clean.socialLinks = {};
+    for (const key of ['facebook', 'instagram', 'youtube']) {
+      if (typeof input.socialLinks[key] === 'string' && input.socialLinks[key].trim()) {
+        clean.socialLinks[key] = input.socialLinks[key].trim();
+      }
+    }
+  }
+
+  if (clean.mapUrl && !/^https?:\/\//i.test(clean.mapUrl)) {
+    clean.mapUrl = `https://${clean.mapUrl}`;
+  }
+
+  if (!clean.slug && clean.name) {
+    clean.slug = toSlug(clean.name);
+  }
+
+  if (!clean.coverImageUrl && Array.isArray(clean.gallery) && clean.gallery.length > 0) {
+    clean.coverImageUrl = clean.gallery[0];
+  }
+
+  return clean;
+}
+
+exports.listStaffAdmins = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  await verifyMainAdmin(request);
+  const snap = await db.collection('adminUsers').get();
+  const users = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  users.sort((a, b) => {
+    const aMain = MAIN_ADMIN_ROLES.has(a.role) ? 0 : 1;
+    const bMain = MAIN_ADMIN_ROLES.has(b.role) ? 0 : 1;
+    if (aMain !== bMain) return aMain - bMain;
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  });
+  return { users };
+});
+
+exports.createStaffAdmin = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  const actor = await verifyMainAdmin(request);
+  const name = String(request.data?.name || '').trim();
+  const email = String(request.data?.email || '').trim().toLowerCase();
+  const password = String(request.data?.password || '');
+
+  if (name.length < 2) {
+    throw new HttpsError('invalid-argument', 'Staff name must be at least 2 characters.');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new HttpsError('invalid-argument', 'Please provide a valid email address.');
+  }
+  if (password.length < 8) {
+    throw new HttpsError('invalid-argument', 'Password must be at least 8 characters long.');
+  }
+
+  let userRecord;
+  try {
+    userRecord = await admin.auth().createUser({
+      email,
+      password,
+      displayName: name,
+      disabled: false,
+    });
+  } catch (err) {
+    if (err?.code === 'auth/email-already-exists') {
+      throw new HttpsError('already-exists', 'An account with this email already exists.');
+    }
+    logger.error('Failed to create staff Firebase Auth user', err);
+    throw new HttpsError('internal', err?.message || 'Failed to create staff account.');
+  }
+
+  await admin.auth().setCustomUserClaims(userRecord.uid, {
+    admin: false,
+    staff: true,
+    role: 'staff',
+  });
+
+  const now = new Date().toISOString();
+  const staffDoc = {
+    uid: userRecord.uid,
+    email,
+    name,
+    role: 'staff',
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+    createdByUid: actor.uid,
+    createdByName: actor.name,
+  };
+
+  await db.collection('adminUsers').doc(userRecord.uid).set(staffDoc);
+
+  await writeServerAuditLog({
+    action: 'STAFF_CREATED',
+    actor,
+    targetType: 'staff',
+    targetId: userRecord.uid,
+    targetName: `${name} (${email})`,
+    details: { email, role: 'staff' },
+  });
+
+  return { user: staffDoc };
+});
+
+exports.setStaffAdminStatus = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  const actor = await verifyMainAdmin(request);
+  const targetUid = String(request.data?.uid || '').trim();
+  const isActive = Boolean(request.data?.isActive);
+
+  if (!targetUid) {
+    throw new HttpsError('invalid-argument', 'Target staff UID is required.');
+  }
+  if (targetUid === actor.uid) {
+    throw new HttpsError('failed-precondition', 'You cannot deactivate your own Main Admin account.');
+  }
+
+  const targetRef = db.collection('adminUsers').doc(targetUid);
+  const targetSnap = await targetRef.get();
+  if (!targetSnap.exists) {
+    throw new HttpsError('not-found', 'Staff account not found.');
+  }
+  const targetData = targetSnap.data();
+  if (MAIN_ADMIN_ROLES.has(targetData.role)) {
+    throw new HttpsError('permission-denied', 'Cannot modify status of a Main Admin account via staff controls.');
+  }
+
+  await admin.auth().updateUser(targetUid, { disabled: !isActive });
+  await admin.auth().setCustomUserClaims(targetUid, {
+    admin: false,
+    staff: isActive,
+    role: isActive ? 'staff' : 'disabled',
+  });
+  if (!isActive) {
+    await admin.auth().revokeRefreshTokens(targetUid);
+  }
+
+  const now = new Date().toISOString();
+  await targetRef.update({
+    isActive,
+    updatedAt: now,
+    updatedByUid: actor.uid,
+    updatedByName: actor.name,
+  });
+
+  await writeServerAuditLog({
+    action: isActive ? 'STAFF_ACTIVATED' : 'STAFF_DEACTIVATED',
+    actor,
+    targetType: 'staff',
+    targetId: targetUid,
+    targetName: `${targetData.name || targetData.email}`,
+    details: { isActive },
+  });
+
+  return { uid: targetUid, isActive, updatedAt: now };
+});
+
+exports.removeStaffAdmin = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  const actor = await verifyMainAdmin(request);
+  const targetUid = String(request.data?.uid || '').trim();
+
+  if (!targetUid) {
+    throw new HttpsError('invalid-argument', 'Target staff UID is required.');
+  }
+  if (targetUid === actor.uid) {
+    throw new HttpsError('failed-precondition', 'You cannot remove your own Main Admin account.');
+  }
+
+  const targetRef = db.collection('adminUsers').doc(targetUid);
+  const targetSnap = await targetRef.get();
+  if (!targetSnap.exists) {
+    throw new HttpsError('not-found', 'Staff account not found.');
+  }
+  const targetData = targetSnap.data();
+  if (MAIN_ADMIN_ROLES.has(targetData.role)) {
+    throw new HttpsError('permission-denied', 'Cannot remove a Main Admin account.');
+  }
+
+  try {
+    await admin.auth().revokeRefreshTokens(targetUid);
+    await admin.auth().deleteUser(targetUid);
+  } catch (err) {
+    if (err?.code !== 'auth/user-not-found') {
+      logger.error('Failed to delete staff auth user', err);
+      throw new HttpsError('internal', err?.message || 'Failed to delete staff authentication account.');
+    }
+  }
+
+  await targetRef.delete();
+
+  await writeServerAuditLog({
+    action: 'STAFF_REMOVED',
+    actor,
+    targetType: 'staff',
+    targetId: targetUid,
+    targetName: `${targetData.name || targetData.email}`,
+    details: { email: targetData.email },
+  });
+
+  return { removed: true, uid: targetUid };
+});
+
+exports.syncAdminClaims = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  const actor = await verifyMainAdmin(request);
+  const targetUid = String(request.data?.uid || actor.uid).trim();
+
+  const targetSnap = await db.collection('adminUsers').doc(targetUid).get();
+  if (!targetSnap.exists) {
+    // Allow legacy Main Admin with custom claim already set
+    if (targetUid === actor.uid) {
+      await admin.auth().setCustomUserClaims(actor.uid, {
+        admin: true,
+        staff: false,
+        role: 'main_admin',
+      });
+      return { uid: actor.uid, role: 'main_admin', synced: true };
+    }
+    throw new HttpsError('not-found', 'Admin user document not found.');
+  }
+
+  const data = targetSnap.data();
+  if (MAIN_ADMIN_ROLES.has(data.role) && data.isActive !== false) {
+    await admin.auth().setCustomUserClaims(targetUid, {
+      admin: true,
+      staff: false,
+      role: 'main_admin',
+    });
+    return { uid: targetUid, role: 'main_admin', synced: true };
+  }
+
+  if (data.role === 'staff') {
+    const active = data.isActive === true;
+    await admin.auth().setCustomUserClaims(targetUid, {
+      admin: false,
+      staff: active,
+      role: active ? 'staff' : 'disabled',
+    });
+    return { uid: targetUid, role: active ? 'staff' : 'disabled', synced: true };
+  }
+
+  throw new HttpsError('failed-precondition', 'Unsupported admin role record.');
+});
+
+exports.submitBusinessByStaff = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  const actor = await getAdminProfileFromServer(request.auth);
+  const payload = request.data?.business;
+  const businessId = String(request.data?.businessId || payload?.id || '').trim();
+
+  if (!payload || typeof payload !== 'object') {
+    throw new HttpsError('invalid-argument', 'Business payload is required.');
+  }
+
+  const cleanFields = sanitizeBusinessProfileFields(payload);
+  if (!cleanFields.name || !cleanFields.categoryId || !cleanFields.phone || !cleanFields.address) {
+    throw new HttpsError('invalid-argument', 'Name, category, phone, and address are required.');
+  }
+
+  const now = new Date().toISOString();
+  const isEditing = Boolean(businessId) && (await db.collection('businesses').doc(businessId).get()).exists;
+
+  if (isEditing) {
+    const ref = db.collection('businesses').doc(businessId);
+    const existingSnap = await ref.get();
+    const existing = existingSnap.data();
+
+    if (actor.role === 'staff' && existing.createdByUid !== actor.uid) {
+      throw new HttpsError('permission-denied', 'Staff Admin can only edit listings they created.');
+    }
+
+    const updatePayload = {
+      ...cleanFields,
+      updatedAt: now,
+    };
+
+    await ref.set(updatePayload, { merge: true });
+
+    await writeServerAuditLog({
+      action: actor.role === 'staff' ? 'STAFF_BUSINESS_UPDATED' : 'BUSINESS_UPDATED',
+      actor,
+      targetType: 'business',
+      targetId: businessId,
+      targetName: cleanFields.name,
+      details: { updatedByRole: actor.role },
+    });
+
+    return { business: { id: businessId, ...existing, ...updatePayload }, created: false };
+  }
+
+  // Resolve requested package & duration authoritatively (never trust client price)
+  const rawPlan = String(payload.planId || payload.packageId || 'basic').trim().toLowerCase();
+  const planId = rawPlan === 'priority' || rawPlan === 'premium' || rawPlan === 'premium_monthly' || rawPlan === 'premium_yearly'
+    ? 'priority'
+    : 'basic';
+  const rawDur = Number(payload.subscriptionDuration);
+  const subscriptionDuration = rawDur === 6 || rawDur === 12 ? rawDur : 3;
+
+  let planPrice = SERVER_PLAN_CATALOG[planId].pricing[subscriptionDuration];
+  try {
+    const priceSnap = await db.collection('appSettings').doc('pricing').get();
+    if (priceSnap.exists) {
+      const override = Number(priceSnap.data()?.[planId]?.[subscriptionDuration]);
+      if (Number.isFinite(override) && override > 0) {
+        planPrice = Math.round(override);
+      }
+    }
+  } catch (err) {
+    logger.warn('Could not read custom pricing; using default catalog', err);
+  }
+
+  const newId = businessId || `biz-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const newBusiness = {
+    ...cleanFields,
+    id: newId,
+    slug: cleanFields.slug || toSlug(cleanFields.name),
+    priceRange: cleanFields.priceRange || '₹₹',
+    gallery: cleanFields.gallery || [],
+    services: cleanFields.services || [],
+    catalog: cleanFields.catalog || [],
+    approvalStatus: 'pending',
+    paymentStatus: 'unpaid',
+    subscriptionStatus: 'pending',
+    isPublished: false,
+    packageId: planId,
+    planId,
+    planName: SERVER_PLAN_CATALOG[planId].name,
+    planPrice,
+    subscriptionDuration,
+    hasStandardLifetime: false,
+    premiumStatus: 'none',
+    premiumPlan: null,
+    isTop10: false,
+    isSponsored: false,
+    viewCount: 0,
+    clickCount: 0,
+    createdByUid: actor.uid,
+    createdByName: actor.name,
+    createdByRole: actor.role,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await db.collection('businesses').doc(newId).set(newBusiness);
+
+  await writeServerAuditLog({
+    action: actor.role === 'staff' ? 'STAFF_BUSINESS_CREATED' : 'BUSINESS_CREATED',
+    actor,
+    targetType: 'business',
+    targetId: newId,
+    targetName: newBusiness.name,
+    details: { approvalStatus: newBusiness.approvalStatus, locality: newBusiness.locality },
+  });
+
+  return { business: newBusiness, created: true };
+});
+
+exports.reviewStaffBusiness = onCall({ region: 'asia-south1', cors: true }, async (request) => {
+  const actor = await verifyMainAdmin(request);
+  const businessId = String(request.data?.businessId || '').trim();
+  const action = String(request.data?.action || '').trim();
+  const reason = String(request.data?.reason || '').trim();
+  const activateStandardLifetime = Boolean(request.data?.activateStandardLifetime);
+
+  if (!businessId) {
+    throw new HttpsError('invalid-argument', 'businessId is required.');
+  }
+  if (action !== 'approve' && action !== 'reject') {
+    throw new HttpsError('invalid-argument', 'Action must be "approve" or "reject".');
+  }
+
+  const ref = db.collection('businesses').doc(businessId);
+  const snap = await ref.get();
+  if (!snap.exists) {
+    throw new HttpsError('not-found', 'Business listing not found.');
+  }
+  const existing = snap.data();
+  const now = new Date().toISOString();
+
+  let updatePayload;
+  if (action === 'approve') {
+    updatePayload = {
+      approvalStatus: 'approved',
+      isPublished: true,
+      approvedByUid: actor.uid,
+      approvedByName: actor.name,
+      approvedAt: now,
+      rejectionReason: admin.firestore.FieldValue.delete(),
+      rejectedByUid: admin.firestore.FieldValue.delete(),
+      rejectedByName: admin.firestore.FieldValue.delete(),
+      rejectedAt: admin.firestore.FieldValue.delete(),
+      updatedAt: now,
+    };
+    if (activateStandardLifetime) {
+      updatePayload.paymentStatus = 'paid';
+      updatePayload.packageId = 'standard_lifetime';
+      updatePayload.hasStandardLifetime = true;
+      updatePayload.standardActivatedAt = existing.standardActivatedAt || now;
+      updatePayload.listingStartAt = existing.listingStartAt || now;
+    }
+  } else {
+    updatePayload = {
+      approvalStatus: 'rejected',
+      isPublished: false,
+      rejectedByUid: actor.uid,
+      rejectedByName: actor.name,
+      rejectedAt: now,
+      rejectionReason: reason || 'Rejected by Main Admin during review.',
+      updatedAt: now,
+    };
+  }
+
+  await ref.update(updatePayload);
+
+  await writeServerAuditLog({
+    action: action === 'approve' ? 'BUSINESS_APPROVED' : 'BUSINESS_REJECTED',
+    actor,
+    targetType: 'business',
+    targetId: businessId,
+    targetName: existing.name || businessId,
+    details: {
+      previousStatus: existing.approvalStatus,
+      newStatus: action === 'approve' ? 'approved' : 'rejected',
+      createdByName: existing.createdByName || null,
+      activateStandardLifetime: action === 'approve' ? activateStandardLifetime : false,
+      reason: action === 'reject' ? (reason || 'Rejected by Main Admin during review.') : undefined,
+    },
+  });
+
+  const updatedSnap = await ref.get();
+  return { business: { id: updatedSnap.id, ...updatedSnap.data() } };
 });

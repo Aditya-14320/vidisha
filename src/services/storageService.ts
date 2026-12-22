@@ -38,10 +38,13 @@ import { CORE_LOCALITIES, buildLocalityConfig } from '../data/localityData';
 import { toSlug } from '../utils/seoHelpers';
 import {
   applyVerifiedPlanToBusiness,
+  formatDurationLabel,
   generateReceiptNumber,
   getAuthoritativePlanPrice,
+  normalizeDurationMonths,
   resolvePlanId,
 } from '../utils/subscriptionHelpers';
+import { CorePlanId, OFFICIAL_PLAN_PRICING, SubscriptionDurationMonths } from '../types';
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (value === null || typeof value !== 'object') return false;
@@ -560,24 +563,27 @@ export const StorageService = {
   // ---------------- BUSINESSES ----------------
   /**
    * Authoritative business fetcher from Firebase Cloud Firestore.
-   * Supports both public (approved-only) and admin queries.
+   * Supports public (approved-only), staff (createdByUid-scoped), and Main Admin queries.
    */
-  async getBusinesses(options: { onlyApproved?: boolean } = {}): Promise<Business[]> {
+  async getBusinesses(options: { onlyApproved?: boolean; createdByUid?: string } = {}): Promise<Business[]> {
     if (this.isUsingFirebase()) {
       try {
         const isUserAdmin = auth?.currentUser !== null;
         let snap;
 
-        // Unauthenticated devices (mobile visitors) must query where approvalStatus == 'approved'.
-        // This satisfies Firestore security rules and fetches all approved businesses seamlessly.
-        if (!isUserAdmin || options.onlyApproved) {
+        if (options.createdByUid) {
+          const q = query(collection(db!, 'businesses'), where('createdByUid', '==', options.createdByUid));
+          snap = await getDocs(q);
+        } else if (!isUserAdmin || options.onlyApproved) {
+          // Unauthenticated devices (mobile visitors) must query where approvalStatus == 'approved'.
+          // This satisfies Firestore security rules and fetches all approved businesses seamlessly.
           const q = query(collection(db!, 'businesses'), where('approvalStatus', '==', 'approved'));
           snap = await getDocs(q);
         } else {
           try {
             snap = await getDocs(collection(db!, 'businesses'));
           } catch (adminErr) {
-            // Fallback to approved query if unfiltered query is blocked
+            // Fallback to approved query if unfiltered query is blocked (e.g., staff role)
             const q = query(collection(db!, 'businesses'), where('approvalStatus', '==', 'approved'));
             snap = await getDocs(q);
           }
@@ -586,10 +592,14 @@ export const StorageService = {
         if (!snap.empty) {
           const remoteList = snap.docs.map(d => ({ id: d.id, ...d.data() } as Business));
           const cleanRemote = deduplicateBusinesses(remoteList.filter(b => !MOCK_BUSINESS_IDS.has(b.id)));
-          this.setLocal(STORAGE_KEYS.BUSINESSES, cleanRemote);
+          if (!options.createdByUid) {
+            this.setLocal(STORAGE_KEYS.BUSINESSES, cleanRemote);
+          }
           return cleanRemote;
         } else {
-          this.setLocal(STORAGE_KEYS.BUSINESSES, []);
+          if (!options.createdByUid) {
+            this.setLocal(STORAGE_KEYS.BUSINESSES, []);
+          }
           return [];
         }
       } catch (err) {
@@ -599,6 +609,9 @@ export const StorageService = {
 
     const localList = this.getLocal<Business[]>(STORAGE_KEYS.BUSINESSES, []);
     const cleanLocal = localList.filter(b => !MOCK_BUSINESS_IDS.has(b.id));
+    if (options.createdByUid) {
+      return deduplicateBusinesses(cleanLocal.filter(b => b.createdByUid === options.createdByUid));
+    }
     return deduplicateBusinesses(cleanLocal);
   },
 
@@ -1012,18 +1025,32 @@ export const StorageService = {
       payment.receiptNumber || generateReceiptNumber(id, payment.paymentDate || nowIso);
 
     // Always validate plan amount against authoritative catalog (except custom offer campaigns)
+    const months = normalizeDurationMonths(
+      payment.subscriptionDuration ?? payment.periodMonths,
+      payment.packageId
+    );
+    const customPricing =
+      payment.packageId === 'offer_campaign' ? null : await this.getPlanPricing().catch(() => null);
     const authoritativeAmount =
       payment.packageId === 'offer_campaign'
         ? payment.amount
-        : getAuthoritativePlanPrice(payment.packageId);
+        : getAuthoritativePlanPrice(payment.planId || payment.packageId, months, customPricing);
+    const canonicalPlan = payment.packageId === 'offer_campaign'
+      ? undefined
+      : resolvePlanId(payment.planId || payment.packageId);
 
-    const newRecord: PaymentRecord = {
+    const newRecord: PaymentRecord = stripUndefined({
       ...payment,
       id,
       receiptNumber,
+      planId: canonicalPlan,
+      planName: canonicalPlan ? (payment.planName || (canonicalPlan === 'priority' ? 'Priority Listing' : 'Basic Listing')) : undefined,
+      planPrice: canonicalPlan ? authoritativeAmount : undefined,
+      subscriptionDuration: canonicalPlan ? months : undefined,
+      periodMonths: canonicalPlan ? months : payment.periodMonths,
       amount: authoritativeAmount,
       createdAt: nowIso
-    };
+    });
 
     if (this.isUsingFirebase()) {
       try {
@@ -1037,17 +1064,18 @@ export const StorageService = {
     list.unshift(newRecord);
     this.setLocal(STORAGE_KEYS.PAYMENTS, list);
 
-    // ONLY update business entitlements when explicitly verified by admin
-    if (newRecord.status === 'verified' && newRecord.businessId && newRecord.packageId !== 'offer_campaign') {
+    // ONLY update business entitlements when explicitly verified by Main Admin
+    if (newRecord.status === 'verified' && newRecord.businessId && newRecord.packageId !== 'offer_campaign' && canonicalPlan) {
       const biz = await this.getBusinessByIdOrSlug(newRecord.businessId);
       if (biz) {
-        const planId = resolvePlanId(newRecord.packageId);
-        const updatedBiz = applyVerifiedPlanToBusiness(biz, planId, {
+        const updatedBiz = applyVerifiedPlanToBusiness(biz, canonicalPlan, {
+          durationMonths: months,
           referenceNumber: newRecord.referenceNumber,
           amount: authoritativeAmount,
           performedBy: newRecord.verifiedBy || newRecord.recordedBy,
           activationDate: now,
-          notes: `Receipt #${receiptNumber}`,
+          notes: `Receipt #${receiptNumber} (${formatDurationLabel(months)})`,
+          customPricing,
         });
         await this.saveBusiness(updatedBiz);
       }
@@ -1276,16 +1304,42 @@ export const StorageService = {
 
   // ---------------- AUDIT LOGS ----------------
   async getAuditLogs(): Promise<AuditLog[]> {
-    return this.getLocal<AuditLog[]>(STORAGE_KEYS.AUDIT, []);
+    const localLogs = this.getLocal<AuditLog[]>(STORAGE_KEYS.AUDIT, []);
+    if (this.isUsingFirebase() && auth?.currentUser) {
+      try {
+        const snap = await getDocs(query(collection(db!, 'auditLogs'), orderBy('timestamp', 'desc')));
+        const remoteLogs = snap.docs.map(d => ({ id: d.id, ...d.data() } as AuditLog));
+        if (remoteLogs.length > 0) {
+          const map = new Map<string, AuditLog>();
+          for (const l of localLogs) map.set(l.id, l);
+          for (const l of remoteLogs) map.set(l.id, l);
+          const merged = Array.from(map.values()).sort(
+            (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+          );
+          return merged.slice(0, 500);
+        }
+      } catch (err) {
+        logFirestoreNotice('getAuditLogs', err);
+      }
+    }
+    return localLogs;
   },
 
   async recordAuditLog(log: Omit<AuditLog, 'id' | 'timestamp'>): Promise<void> {
     const id = 'aud-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 4);
-    const newEntry: AuditLog = {
+    const newEntry: AuditLog = stripUndefined({
       ...log,
       id,
       timestamp: new Date().toISOString()
-    };
+    });
+    if (this.isUsingFirebase() && auth?.currentUser) {
+      try {
+        await setDoc(doc(db!, 'auditLogs', id), newEntry);
+      } catch (err) {
+        // Silently ignore if caller role isn't permitted to write this audit action
+        logFirestoreNotice('recordAuditLog', err);
+      }
+    }
     const list = this.getLocal<AuditLog[]>(STORAGE_KEYS.AUDIT, []);
     list.unshift(newEntry);
     // keep max 500 audit entries locally
@@ -1308,6 +1362,89 @@ export const StorageService = {
       details: { siteName: settings.siteName, packagesCount: settings.packages.length }
     });
     return settings;
+  },
+
+  // ---------------- OFFICIAL PLAN PRICING (Main Admin configurable) ----------------
+  async getPlanPricing(): Promise<Record<CorePlanId, Record<SubscriptionDurationMonths, number>>> {
+    const defaults: Record<CorePlanId, Record<SubscriptionDurationMonths, number>> = {
+      basic: { ...OFFICIAL_PLAN_PRICING.basic },
+      priority: { ...OFFICIAL_PLAN_PRICING.priority },
+    };
+
+    if (this.isUsingFirebase()) {
+      try {
+        const snap = await getDoc(doc(db!, 'appSettings', 'pricing'));
+        if (snap.exists()) {
+          const data = snap.data() as any;
+          for (const plan of ['basic', 'priority'] as const) {
+            for (const m of [3, 6, 12] as const) {
+              const val = Number(data?.[plan]?.[m]);
+              if (Number.isFinite(val) && val > 0) {
+                defaults[plan][m] = Math.round(val);
+              }
+            }
+          }
+          this.setLocal('vidisha_plan_pricing_v1', defaults);
+          return defaults;
+        }
+      } catch {
+        // Fallback to local or official defaults
+      }
+    }
+
+    const local = this.getLocal<Record<CorePlanId, Record<SubscriptionDurationMonths, number>> | null>(
+      'vidisha_plan_pricing_v1',
+      null
+    );
+    if (local) {
+      for (const plan of ['basic', 'priority'] as const) {
+        for (const m of [3, 6, 12] as const) {
+          const val = Number(local?.[plan]?.[m]);
+          if (Number.isFinite(val) && val > 0) {
+            defaults[plan][m] = Math.round(val);
+          }
+        }
+      }
+    }
+    return defaults;
+  },
+
+  async savePlanPricing(
+    pricing: Record<CorePlanId, Record<SubscriptionDurationMonths, number>>,
+    performedBy: string
+  ): Promise<Record<CorePlanId, Record<SubscriptionDurationMonths, number>>> {
+    const clean: Record<CorePlanId, Record<SubscriptionDurationMonths, number>> = {
+      basic: {
+        3: Math.max(1, Math.round(Number(pricing.basic[3]) || OFFICIAL_PLAN_PRICING.basic[3])),
+        6: Math.max(1, Math.round(Number(pricing.basic[6]) || OFFICIAL_PLAN_PRICING.basic[6])),
+        12: Math.max(1, Math.round(Number(pricing.basic[12]) || OFFICIAL_PLAN_PRICING.basic[12])),
+      },
+      priority: {
+        3: Math.max(1, Math.round(Number(pricing.priority[3]) || OFFICIAL_PLAN_PRICING.priority[3])),
+        6: Math.max(1, Math.round(Number(pricing.priority[6]) || OFFICIAL_PLAN_PRICING.priority[6])),
+        12: Math.max(1, Math.round(Number(pricing.priority[12]) || OFFICIAL_PLAN_PRICING.priority[12])),
+      },
+    };
+
+    if (this.isUsingFirebase()) {
+      await setDoc(
+        doc(db!, 'appSettings', 'pricing'),
+        { ...clean, updatedAt: new Date().toISOString(), updatedBy: performedBy },
+        { merge: true }
+      );
+    }
+
+    this.setLocal('vidisha_plan_pricing_v1', clean);
+
+    await this.recordAuditLog({
+      action: 'PLAN_PRICING_UPDATED',
+      performedBy,
+      targetType: 'settings',
+      targetId: 'pricing',
+      details: clean,
+    });
+
+    return clean;
   },
 
   // ---------------- LOCALITIES ----------------

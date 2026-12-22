@@ -148,19 +148,25 @@ export const AdminApplicationsPage: React.FC = () => {
                     </span>
                     <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">
                       Package:{' '}
-                      {app.requestedPackage === 'standard_lifetime'
-                        ? 'Standard Lifetime (₹499)'
-                        : app.requestedPackage === 'premium_monthly'
-                        ? 'Premium Monthly (₹349)'
-                        : app.requestedPackage === 'premium_yearly'
-                        ? 'Premium Yearly (₹2,499)'
-                        : app.requestedPackage === 'complete'
-                        ? 'Standard Lifetime (Legacy)'
-                        : app.requestedPackage === 'priority'
-                        ? 'Premium (Legacy)'
-                        : app.requestedPackage}
-                      {app.requestedDurationMonths
-                        ? ` (${app.requestedDurationMonths === 12 ? '1 Year' : `${app.requestedDurationMonths} Months`})`
+                      {app.planName ||
+                        (app.requestedPackage === 'priority' || app.requestedPackage === 'premium'
+                          ? 'Priority Listing'
+                          : app.requestedPackage === 'basic'
+                          ? 'Basic Listing'
+                          : app.requestedPackage === 'standard_lifetime'
+                          ? 'Standard Lifetime (Legacy)'
+                          : app.requestedPackage === 'premium_monthly'
+                          ? 'Premium Monthly (Legacy)'
+                          : app.requestedPackage === 'premium_yearly'
+                          ? 'Premium Yearly (Legacy)'
+                          : app.requestedPackage === 'complete'
+                          ? 'Complete (Legacy)'
+                          : app.requestedPackage)}
+                      {(app.subscriptionDuration || app.requestedDurationMonths)
+                        ? ` • ${(app.subscriptionDuration || app.requestedDurationMonths) === 12 ? '1 Year' : `${app.subscriptionDuration || app.requestedDurationMonths} Months`}`
+                        : ''}
+                      {app.expectedAmount || app.planPrice
+                        ? ` • ₹${Number(app.expectedAmount || app.planPrice).toLocaleString('en-IN')}`
                         : ''}
                     </span>
                   </div>

@@ -146,12 +146,12 @@ export const BannerDisplay: React.FC<BannerDisplayProps> = ({ placement, classNa
                       {banner.title}
                     </h3>
                     {banner.description && (
-                      <p className="text-xs sm:text-sm text-[#a1a1aa] line-clamp-2 leading-relaxed font-light">
+                      <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">
                         {banner.description}
                       </p>
                     )}
                   </div>
-                  <div className="mt-4 sm:mt-6 flex items-center justify-between pt-3 border-t border-[#24242e]">
+                  <div className="mt-4 sm:mt-6 flex items-center justify-between pt-3 border-t border-white/15">
                     <span className="text-[11px] sm:text-xs font-medium text-gold-300">
                       VIDISHACITY BUSINESS Sponsored Partner
                     </span>

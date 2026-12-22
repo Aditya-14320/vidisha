@@ -23,22 +23,38 @@ import {
   BRAND_NAME,
   BUSINESS_PLANS,
   Category,
+  CorePlanId,
   ListingApplication,
+  OFFICIAL_PLAN_PRICING,
   PAYMENT_INSTRUCTIONS,
+  SUBSCRIPTION_DURATIONS,
+  SubscriptionDurationMonths,
 } from '../types';
 import { CategoryService } from '../services/categoryService';
 import { ApplicationService } from '../services/applicationService';
 import { StorageService, DEFAULT_VIDISHA_LOCALITIES } from '../services/storageService';
 import { ImageUploadInput } from '../components/common/ImageUploadInput';
 import { SEOHead } from '../components/seo/SEOHead';
-import { getPlanDefinition, resolvePlanId } from '../utils/subscriptionHelpers';
+import {
+  formatDurationLabel,
+  getAuthoritativePlanPrice,
+  getPlanDefinition,
+  normalizeDurationMonths,
+  resolvePlanId,
+} from '../utils/subscriptionHelpers';
 
 export const ListBusinessPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const preselectedCategory = searchParams.get('category') || '';
   const rawPlan = searchParams.get('plan') || searchParams.get('package');
-  const preselectedPlan: ActivePlanId = resolvePlanId(rawPlan);
+  const rawDuration = searchParams.get('duration');
+  const preselectedPlan: ActivePlanId = resolvePlanId(rawPlan || 'priority');
+  const preselectedDuration: SubscriptionDurationMonths = normalizeDurationMonths(rawDuration, rawPlan);
 
+  const [pricing, setPricing] = useState<Record<CorePlanId, Record<SubscriptionDurationMonths, number>>>({
+    basic: { ...OFFICIAL_PLAN_PRICING.basic },
+    priority: { ...OFFICIAL_PLAN_PRICING.priority },
+  });
   const [categories, setCategories] = useState<Category[]>([]);
   const [formData, setFormData] = useState({
     businessName: '',
@@ -56,6 +72,7 @@ export const ListBusinessPage: React.FC = () => {
     weeklyOff: 'None',
     websiteUrl: '',
     requestedPackage: preselectedPlan,
+    subscriptionDuration: preselectedDuration,
     paymentMethod: 'upi' as 'upi' | 'bank_transfer' | 'cash' | 'cheque',
     paymentReference: '',
     logoUrl: '',
@@ -83,9 +100,15 @@ export const ListBusinessPage: React.FC = () => {
   const [newLocalityInput, setNewLocalityInput] = useState('');
 
   const selectedPlan = BUSINESS_PLANS[formData.requestedPackage];
+  const selectedPrice = getAuthoritativePlanPrice(
+    formData.requestedPackage,
+    formData.subscriptionDuration,
+    pricing
+  );
   const photoLimit = selectedPlan.photoLimit;
 
   useEffect(() => {
+    StorageService.getPlanPricing().then(setPricing).catch(() => {});
     StorageService.getLocalities().then(setLocalities).catch(console.warn);
     CategoryService.getPublicCategories().then((data) => {
       setCategories(data);
@@ -199,6 +222,8 @@ export const ListBusinessPage: React.FC = () => {
         weeklyOff: formData.weeklyOff.trim(),
         websiteUrl: formData.websiteUrl.trim() || undefined,
         requestedPackage: formData.requestedPackage,
+        planId: formData.requestedPackage,
+        subscriptionDuration: formData.subscriptionDuration,
         paymentMethod: formData.paymentMethod,
         paymentReference: formData.paymentReference.trim() || undefined,
         logoUrl: formData.logoUrl.trim() || undefined,
@@ -248,11 +273,15 @@ export const ListBusinessPage: React.FC = () => {
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Selected Plan</span>
-              <span className="font-bold text-navy-900">{plan.name} ({plan.validityLabel})</span>
+              <span className="font-bold text-navy-900">
+                {plan.name} ({formatDurationLabel(submittedApplication.subscriptionDuration || 3)})
+              </span>
             </div>
             <div className="flex justify-between gap-2">
               <span className="text-slate-500">Amount Payable</span>
-              <span className="font-bold text-navy-900">₹{plan.price.toLocaleString('en-IN')}</span>
+              <span className="font-bold text-navy-900">
+                ₹{(submittedApplication.expectedAmount || submittedApplication.planPrice || plan.price).toLocaleString('en-IN')}
+              </span>
             </div>
             {submittedApplication.paymentReference && (
               <div className="flex justify-between gap-2">
@@ -268,8 +297,11 @@ export const ListBusinessPage: React.FC = () => {
               <span>Important Activation Notice</span>
             </h4>
             <p className="text-slate-300 leading-relaxed">
-              Your business listing is <strong>not active yet</strong>. Our administrator will verify your business details and confirm the actual payment of{' '}
-              <strong className="text-white">₹{plan.price.toLocaleString('en-IN')}</strong> before activating your {plan.name} plan and issuing your official receipt.
+              Your business listing is <strong>not active yet</strong>. Our Main Admin will verify your business details and confirm the actual payment of{' '}
+              <strong className="text-white">
+                ₹{(submittedApplication.expectedAmount || submittedApplication.planPrice || plan.price).toLocaleString('en-IN')}
+              </strong>{' '}
+              before activating your {plan.name} ({formatDurationLabel(submittedApplication.subscriptionDuration || 3)}) subscription and issuing your official receipt.
             </p>
             <p className="text-slate-300">
               Need help? WhatsApp us at <strong className="text-gold-300">{PAYMENT_INSTRUCTIONS.supportPhone}</strong>.
@@ -293,7 +325,7 @@ export const ListBusinessPage: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24">
       <SEOHead
         title={`List Your Business | ${BRAND_NAME}`}
-        description="Register your shop, restaurant, hotel, clinic or service on VidishaCity Business. Choose Standard Lifetime (₹499), Premium Monthly (₹349), or Premium Yearly (₹2,499)."
+        description="Register your shop, restaurant, hotel, clinic or service on VidishaCity Business. Priority Listing (₹2,499/3M, ₹3,999/6M, ₹6,499/1Y) or Basic Listing (₹1,499/3M, ₹2,499/6M, ₹4,499/1Y)."
         canonical="/list-your-business"
         breadcrumbs={[
           { name: 'Home', url: '/' },
@@ -409,32 +441,40 @@ export const ListBusinessPage: React.FC = () => {
             </div>
           )}
 
-          {/* STEP 1: Select Plan (Independent Purchase) */}
+          {/* STEP 1: Select Plan & Duration (Priority prominently first) */}
           <section>
             <h2 className="font-serif text-lg font-bold text-navy-900 mb-3 pb-2 border-b border-ivory-200 flex items-center space-x-2">
               <Tag className="w-4 h-4 text-gold-600" />
-              <span>1. Select Your Plan</span>
+              <span>1. Select Your Plan &amp; Duration</span>
             </h2>
             <p className="text-xs text-slate-600 mb-4">
-              You may choose any plan directly. Premium Monthly and Premium Yearly do not require Standard Lifetime first.
+              Choose Priority Listing for top paid placement or Basic Listing for a verified directory profile, then select your calendar-month duration.
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               {ACTIVE_PLAN_LIST.map((plan) => {
                 const selected = formData.requestedPackage === plan.id;
+                const isPriority = plan.id === 'priority';
+                const cardPrice = pricing[plan.id][formData.subscriptionDuration];
                 return (
                   <label
                     key={plan.id}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    className={`relative p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                       selected
-                        ? 'border-navy-900 bg-ivory-100 shadow-sm'
-                        : 'border-ivory-300 bg-white hover:border-gold-400'
+                        ? isPriority
+                          ? 'border-gold-500 bg-navy-900 text-white shadow-md'
+                          : 'border-navy-900 bg-ivory-100 text-navy-900 shadow-sm'
+                        : isPriority
+                        ? 'border-gold-300 bg-gold-50/40 text-navy-900 hover:border-gold-500'
+                        : 'border-ivory-300 bg-white text-navy-900 hover:border-navy-900/40'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-xs font-bold text-navy-900 flex items-center space-x-1">
-                          {plan.includesPremiumBadge && <Star className="w-3 h-3 fill-gold-500 text-gold-500" />}
-                          <span>{plan.shortName}</span>
+                        <span className="text-sm font-bold flex items-center space-x-1.5">
+                          {isPriority && (
+                            <Star className={`w-4 h-4 ${selected ? 'fill-gold-400 text-gold-400' : 'fill-gold-500 text-gold-500'}`} />
+                          )}
+                          <span>{plan.name}</span>
                         </span>
                         <input
                           type="radio"
@@ -442,23 +482,49 @@ export const ListBusinessPage: React.FC = () => {
                           value={plan.id}
                           checked={selected}
                           onChange={() => setFormData((prev) => ({ ...prev, requestedPackage: plan.id }))}
-                          className="accent-navy-900"
+                          className="accent-gold-500"
                         />
                       </div>
-                      <p className="text-2xl font-extrabold text-navy-900">
-                        ₹{plan.price.toLocaleString('en-IN')}
+                      <p className={`text-2xl font-extrabold mt-1 ${selected && isPriority ? 'text-gold-300' : 'text-navy-900'}`}>
+                        ₹{cardPrice.toLocaleString('en-IN')}
+                        <span className={`text-xs font-semibold ml-1.5 ${selected && isPriority ? 'text-slate-300' : 'text-slate-500'}`}>
+                          / {formatDurationLabel(formData.subscriptionDuration)}
+                        </span>
                       </p>
-                      <p className="text-[11px] font-semibold text-gold-700 mb-2">
-                        {plan.billingLabel} • {plan.validityLabel}
+                      <p className={`text-[11px] font-semibold mt-1 ${selected && isPriority ? 'text-gold-300' : 'text-gold-700'}`}>
+                        {isPriority ? 'Paid Priority Placement • Gold Badge' : 'Standard Listing • Verified Merchant'}
                       </p>
-                      <p className="text-[11px] text-slate-600 leading-snug">
-                        Max {plan.photoLimit} photos
-                        {plan.includesPermanentListing
-                          ? ' • Permanent listing*'
-                          : ' • No permanent listing'}
+                      <p className={`text-[11px] mt-1.5 leading-snug ${selected && isPriority ? 'text-slate-300' : 'text-slate-600'}`}>
+                        Up to {plan.photoLimit} photos
+                        {isPriority ? ' • Offers Promo • 7-Day Banner' : ' • Call, WhatsApp & Maps'}
                       </p>
                     </div>
                   </label>
+                );
+              })}
+            </div>
+
+            {/* Duration selector */}
+            <div className="grid grid-cols-3 gap-2.5">
+              {SUBSCRIPTION_DURATIONS.map((opt) => {
+                const active = formData.subscriptionDuration === opt.months;
+                const price = pricing[formData.requestedPackage][opt.months];
+                return (
+                  <button
+                    key={opt.months}
+                    type="button"
+                    onClick={() => setFormData((prev) => ({ ...prev, subscriptionDuration: opt.months }))}
+                    className={`p-3 rounded-xl border-2 text-center transition-all ${
+                      active
+                        ? 'border-navy-900 bg-navy-900 text-white shadow-sm'
+                        : 'border-ivory-300 bg-ivory-50 text-navy-900 hover:border-gold-400'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{opt.label}</div>
+                    <div className={`text-sm font-extrabold mt-0.5 ${active ? 'text-gold-300' : 'text-navy-900'}`}>
+                      ₹{price.toLocaleString('en-IN')}
+                    </div>
+                  </button>
                 );
               })}
             </div>
@@ -594,7 +660,7 @@ export const ListBusinessPage: React.FC = () => {
                     Business Photographs — {selectedPlan.name} allows up to {photoLimit} photos
                   </span>
                   <span className="text-gold-700 font-semibold">
-                    {photoLimit === 3 ? 'Upgrade to Premium for 6 photos' : '6 photo slots unlocked'}
+                    {photoLimit === 3 ? 'Upgrade to Priority for 6 photos' : '6 photo slots unlocked'}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -628,8 +694,10 @@ export const ListBusinessPage: React.FC = () => {
                 <div className="sm:text-right">
                   <p className="text-xs text-slate-500">Selected Plan Amount</p>
                   <p className="text-xl font-extrabold text-navy-900">
-                    ₹{selectedPlan.price.toLocaleString('en-IN')}{' '}
-                    <span className="text-xs font-medium text-gold-700">({selectedPlan.validityLabel})</span>
+                    ₹{selectedPrice.toLocaleString('en-IN')}{' '}
+                    <span className="text-xs font-medium text-gold-700">
+                      ({selectedPlan.shortName} • {formatDurationLabel(formData.subscriptionDuration)})
+                    </span>
                   </p>
                 </div>
               </div>
@@ -657,7 +725,7 @@ export const ListBusinessPage: React.FC = () => {
             <label className="flex items-start space-x-3 p-4 rounded-xl bg-ivory-50 border border-ivory-300 cursor-pointer text-xs text-slate-700">
               <input type="checkbox" required name="consentTerms" checked={formData.consentTerms} onChange={handleChange} className="mt-0.5 w-4 h-4 accent-navy-900" />
               <span>
-                I confirm I am authorized to list this business in Vidisha. I understand that my listing will be activated only after admin review and actual payment verification, and that Standard Lifetime (₹499) is subject to continued platform operation and eligibility. I agree to the{' '}
+                I confirm I am authorized to list this business in Vidisha. I understand that my listing will be activated only after admin review and actual payment verification, and that subscription duration ({formatDurationLabel(formData.subscriptionDuration)}) runs in exact calendar months from the activation date. I agree to the{' '}
                 <Link to="/listing-policy" target="_blank" className="text-navy-900 font-semibold underline">
                   Listing Policy
                 </Link>.
@@ -669,7 +737,11 @@ export const ListBusinessPage: React.FC = () => {
               disabled={submitting}
               className="w-full py-3.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-sm inline-flex items-center justify-center space-x-2 disabled:opacity-60 transition-colors"
             >
-              <span>{submitting ? 'Submitting Registration...' : `Submit Registration (${selectedPlan.shortName} – ₹${selectedPlan.price.toLocaleString('en-IN')})`}</span>
+              <span>
+                {submitting
+                  ? 'Submitting Registration...'
+                  : `Submit Registration (${selectedPlan.shortName} • ${formatDurationLabel(formData.subscriptionDuration)} – ₹${selectedPrice.toLocaleString('en-IN')})`}
+              </span>
               <ArrowRight className="w-4 h-4 text-gold-400" />
             </button>
           </div>

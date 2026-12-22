@@ -97,7 +97,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ business, isOpen, onCl
               <select
                 value={issueType}
                 onChange={(e) => setIssueType(e.target.value)}
-                className="w-full py-2.5 px-3 text-xs sm:text-sm rounded-xl border border-[#2e2e38] focus:outline-none focus:border-gold-500 bg-[#1c1c22] text-white cursor-pointer"
+                className="dark-select w-full py-2.5 px-3 text-xs sm:text-sm rounded-xl border border-[#2e2e38] focus:outline-none focus:border-gold-500 bg-[#1c1c22] text-white cursor-pointer"
               >
                 <option value="wrong_phone" className="bg-[#18181c]">Incorrect Phone / Contact</option>
                 <option value="wrong_address" className="bg-[#18181c]">Wrong Location or Address</option>

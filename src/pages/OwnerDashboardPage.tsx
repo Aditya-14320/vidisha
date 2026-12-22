@@ -28,10 +28,16 @@ import {
   Business,
   PAYMENT_INSTRUCTIONS,
   PaymentRecord,
+  SUBSCRIPTION_DURATIONS,
+  SubscriptionDurationMonths,
 } from '../types';
 import { StorageService } from '../services/storageService';
 import { PaymentService } from '../services/paymentService';
-import { getEffectiveEntitlement } from '../utils/subscriptionHelpers';
+import {
+  formatDurationLabel,
+  getAuthoritativePlanPrice,
+  getEffectiveEntitlement,
+} from '../utils/subscriptionHelpers';
 import { ImageUploadInput } from '../components/common/ImageUploadInput';
 import { PaymentReceiptModal } from '../components/common/PaymentReceiptModal';
 import { SEOHead } from '../components/seo/SEOHead';
@@ -66,8 +72,9 @@ export const OwnerDashboardPage: React.FC = () => {
   const [planRequestModal, setPlanRequestModal] = useState<{
     open: boolean;
     planId: ActivePlanId;
+    durationMonths: SubscriptionDurationMonths;
     purpose: NonNullable<PaymentRecord['purpose']>;
-  }>({ open: false, planId: 'premium_monthly', purpose: 'renewal' });
+  }>({ open: false, planId: 'priority', durationMonths: 3, purpose: 'renewal' });
   const [refNumber, setRefNumber] = useState('');
   const [payMethod, setPayMethod] = useState<PaymentRecord['paymentMethod']>('upi');
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -207,6 +214,7 @@ export const OwnerDashboardPage: React.FC = () => {
         businessId: selectedBiz.id,
         businessName: selectedBiz.name,
         planId: planRequestModal.planId,
+        durationMonths: planRequestModal.durationMonths,
         referenceNumber: refNumber.trim(),
         paymentMethod: payMethod,
         purpose: planRequestModal.purpose,
@@ -217,7 +225,7 @@ export const OwnerDashboardPage: React.FC = () => {
       setRefNumber('');
       setNotice({
         type: 'success',
-        text: `Payment reference submitted for ${BUSINESS_PLANS[created.packageId as ActivePlanId]?.name || created.packageName}. It will activate only after admin verification.`,
+        text: `Payment reference submitted for ${created.packageName}. It will activate only after Main Admin verification.`,
       });
     } catch (err: any) {
       setNotice({ type: 'error', text: err?.message || 'Failed to submit payment reference.' });
@@ -375,23 +383,23 @@ export const OwnerDashboardPage: React.FC = () => {
                     </p>
                     <p className="text-xs mt-0.5 opacity-90">
                       {ent.hasStandardLifetime
-                        ? 'Your Standard Lifetime listing remains active permanently, but Premium badge & priority placement require renewal.'
-                        : 'Your business listing is inactive (or will become inactive) until renewed or converted to Standard Lifetime (₹499).'}
+                        ? 'Your legacy Standard Lifetime listing remains active permanently, while Priority badge & placement require renewal.'
+                        : 'Your business listing is inactive (or will become inactive) until renewed by Main Admin verification.'}
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
                   <button
-                    onClick={() => setPlanRequestModal({ open: true, planId: 'premium_monthly', purpose: 'renewal' })}
-                    className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-bold"
-                  >
-                    Renew Monthly (₹349)
-                  </button>
-                  <button
-                    onClick={() => setPlanRequestModal({ open: true, planId: 'premium_yearly', purpose: 'renewal' })}
+                    onClick={() => setPlanRequestModal({ open: true, planId: 'priority', durationMonths: 3, purpose: 'renewal' })}
                     className="px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold"
                   >
-                    Renew Yearly (₹2,499)
+                    Renew Priority (₹2,499 / 3M)
+                  </button>
+                  <button
+                    onClick={() => setPlanRequestModal({ open: true, planId: 'basic', durationMonths: 3, purpose: 'renewal' })}
+                    className="px-4 py-2 rounded-lg bg-navy-900 text-white text-xs font-bold"
+                  >
+                    Renew Basic (₹1,499 / 3M)
                   </button>
                 </div>
               </div>
@@ -483,42 +491,35 @@ export const OwnerDashboardPage: React.FC = () => {
                 {ent.statusSummary}
               </p>
 
-              {/* Action Buttons: Upgrade / Renew / Convert to Lifetime */}
+              {/* Action Buttons: Priority / Basic Renewal & Upgrade */}
               <div className="flex flex-wrap gap-2.5 mt-5">
-                {!ent.hasStandardLifetime && (
-                  <button
-                    onClick={() => setPlanRequestModal({ open: true, planId: 'standard_lifetime', purpose: 'convert_to_lifetime' })}
-                    className="px-4 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center space-x-1.5"
-                  >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Upgrade to Standard Lifetime (₹499 One-time)</span>
-                  </button>
-                )}
                 <button
                   onClick={() =>
                     setPlanRequestModal({
                       open: true,
-                      planId: 'premium_monthly',
-                      purpose: ent.hasActivePremium || ent.hasExpiredPremium ? 'renewal' : 'upgrade_to_premium',
-                    })
-                  }
-                  className="px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center space-x-1.5"
-                >
-                  <Sparkles className="w-4 h-4 text-gold-400" />
-                  <span>{ent.hasActivePremium ? 'Renew Premium Monthly (₹349)' : 'Get Premium Monthly (₹349)'}</span>
-                </button>
-                <button
-                  onClick={() =>
-                    setPlanRequestModal({
-                      open: true,
-                      planId: 'premium_yearly',
+                      planId: 'priority',
+                      durationMonths: 3,
                       purpose: ent.hasActivePremium || ent.hasExpiredPremium ? 'renewal' : 'upgrade_to_premium',
                     })
                   }
                   className="px-4 py-2.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 text-xs font-bold inline-flex items-center space-x-1.5"
                 >
                   <Star className="w-4 h-4 fill-navy-950" />
-                  <span>{ent.hasActivePremium ? 'Renew Premium Yearly (₹2,499)' : 'Get Premium Yearly (₹2,499)'}</span>
+                  <span>{ent.hasActivePremium ? 'Renew Priority Listing' : 'Upgrade to Priority Listing'}</span>
+                </button>
+                <button
+                  onClick={() =>
+                    setPlanRequestModal({
+                      open: true,
+                      planId: 'basic',
+                      durationMonths: 3,
+                      purpose: 'renewal',
+                    })
+                  }
+                  className="px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold inline-flex items-center space-x-1.5"
+                >
+                  <ShieldCheck className="w-4 h-4 text-gold-400" />
+                  <span>Renew Basic Listing</span>
                 </button>
               </div>
             </div>
@@ -699,12 +700,30 @@ export const OwnerDashboardPage: React.FC = () => {
               </h3>
               <button onClick={() => setPlanRequestModal((p) => ({ ...p, open: false }))} className="text-slate-400 hover:text-navy-900">✕</button>
             </div>
-            <div className="bg-ivory-100 rounded-xl p-4 text-xs space-y-1">
+            <div className="bg-ivory-100 rounded-xl p-4 text-xs space-y-2">
+              <div className="grid grid-cols-3 gap-1.5 mb-2">
+                {SUBSCRIPTION_DURATIONS.map((opt) => (
+                  <button
+                    key={opt.months}
+                    type="button"
+                    onClick={() => setPlanRequestModal((p) => ({ ...p, durationMonths: opt.months }))}
+                    className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
+                      planRequestModal.durationMonths === opt.months
+                        ? 'bg-navy-900 text-white border-navy-900'
+                        : 'bg-white text-navy-900 border-ivory-300'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
               <p className="text-slate-500">Pay exact amount via UPI ({PAYMENT_INSTRUCTIONS.payeeName}):</p>
               <p className="font-mono font-bold text-navy-900 text-sm">UPI: {PAYMENT_INSTRUCTIONS.upiId}</p>
               <p className="font-extrabold text-xl text-navy-900 pt-1">
-                ₹{BUSINESS_PLANS[planRequestModal.planId].price.toLocaleString('en-IN')}{' '}
-                <span className="text-xs font-medium text-gold-700">({BUSINESS_PLANS[planRequestModal.planId].validityLabel})</span>
+                ₹{getAuthoritativePlanPrice(planRequestModal.planId, planRequestModal.durationMonths).toLocaleString('en-IN')}{' '}
+                <span className="text-xs font-medium text-gold-700">
+                  ({formatDurationLabel(planRequestModal.durationMonths)})
+                </span>
               </p>
             </div>
             <form onSubmit={handleSubmitPaymentRequest} className="space-y-3 text-xs">

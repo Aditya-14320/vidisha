@@ -2,28 +2,79 @@ import {
   ActivePlanId,
   BUSINESS_PLANS,
   Business,
+  CorePlanId,
   ListingPackageId,
+  OFFICIAL_PLAN_PRICING,
   PaymentRecord,
   PlanDefinition,
-  PremiumPlanId,
+  SubscriptionDurationMonths,
   SubscriptionHistoryEntry,
 } from '../types';
 
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Resolves any active or legacy plan ID to its canonical plan definition.
+ * Adds exact calendar months to a Date (UTC), clamping month-end days cleanly.
+ * Examples:
+ * - 2026-01-31 + 3 months -> 2026-04-30
+ * - 2026-08-31 + 6 months -> 2027-02-28
+ * - 2024-02-29 + 12 months -> 2025-02-28
+ * Never uses fixed 30-day or 365-day approximations.
+ */
+export function addCalendarMonths(baseDate: Date, months: number): Date {
+  const result = new Date(Date.UTC(
+    baseDate.getUTCFullYear(),
+    baseDate.getUTCMonth(),
+    baseDate.getUTCDate(),
+    baseDate.getUTCHours(),
+    baseDate.getUTCMinutes(),
+    baseDate.getUTCSeconds(),
+    baseDate.getUTCMilliseconds()
+  ));
+  const targetDay = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const lastDayOfTargetMonth = new Date(
+    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)
+  ).getUTCDate();
+  result.setUTCDate(Math.min(targetDay, lastDayOfTargetMonth));
+  return result;
+}
+
+export function normalizeDurationMonths(
+  duration?: number | string | null,
+  fallbackPackageId?: string | null
+): SubscriptionDurationMonths {
+  const num = Number(duration);
+  if (num === 3 || num === 6 || num === 12) return num;
+  // Legacy package ID fallback
+  const pkg = String(fallbackPackageId || '').trim().toLowerCase();
+  if (pkg === 'premium_yearly') return 12;
+  return 3;
+}
+
+export function formatDurationLabel(months: SubscriptionDurationMonths | number): string {
+  if (Number(months) === 12) return '1 Year';
+  if (Number(months) === 6) return '6 Months';
+  if (Number(months) === 3) return '3 Months';
+  return `${months} Month${Number(months) === 1 ? '' : 's'}`;
+}
+
+/**
+ * Resolves any active or legacy plan ID to canonical CorePlanId ('basic' | 'priority').
  * Never trusts client-submitted pricing.
  */
-export function resolvePlanId(packageId?: string | null): ActivePlanId {
+export function resolvePlanId(packageId?: string | null): CorePlanId {
   const norm = (packageId || '').trim().toLowerCase();
-  if (norm === 'premium_yearly' || norm === 'priority' || norm === 'premium') {
-    return 'premium_yearly';
+  if (
+    norm === 'priority' ||
+    norm === 'premium' ||
+    norm === 'premium_monthly' ||
+    norm === 'premium_yearly'
+  ) {
+    return 'priority';
   }
-  if (norm === 'premium_monthly') {
-    return 'premium_monthly';
-  }
-  return 'standard_lifetime';
+  return 'basic';
 }
 
 export function getPlanDefinition(planId: ListingPackageId | string): PlanDefinition {
@@ -31,25 +82,42 @@ export function getPlanDefinition(planId: ListingPackageId | string): PlanDefini
 }
 
 /**
- * Authoritative price lookup — never trust client-submitted amounts.
+ * Authoritative price lookup — never trusts client-submitted amounts.
+ * Optionally accepts Main Admin custom pricing from Firestore appSettings/pricing.
  */
-export function getAuthoritativePlanPrice(planId: ListingPackageId | string): number {
+export function getAuthoritativePlanPrice(
+  planId: ListingPackageId | string,
+  durationMonths?: SubscriptionDurationMonths | number | null,
+  customPricing?: Partial<Record<CorePlanId, Partial<Record<SubscriptionDurationMonths, number>>>> | null
+): number {
   if (planId === 'offer_campaign') return 299;
-  return getPlanDefinition(planId).price;
+  const canonical = resolvePlanId(planId);
+  const months = normalizeDurationMonths(durationMonths, planId);
+  const override = customPricing?.[canonical]?.[months];
+  if (typeof override === 'number' && Number.isFinite(override) && override > 0) {
+    return Math.round(override);
+  }
+  return OFFICIAL_PLAN_PRICING[canonical][months];
 }
 
-export function isPremiumPlanId(planId?: string | null): planId is PremiumPlanId {
-  return planId === 'premium_monthly' || planId === 'premium_yearly';
+export function isPremiumPlanId(planId?: string | null): boolean {
+  const norm = (planId || '').trim().toLowerCase();
+  return (
+    norm === 'priority' ||
+    norm === 'premium' ||
+    norm === 'premium_monthly' ||
+    norm === 'premium_yearly'
+  );
 }
 
 export function isLegacyStandardComplete(biz: Partial<Business>): boolean {
-  const pkg = (biz.packageId || '').trim().toLowerCase();
-  return pkg === 'complete' || pkg === 'basic' || pkg === 'free';
+  const pkg = (biz.planId || biz.packageId || '').trim().toLowerCase();
+  return pkg === 'complete' || pkg === 'standard_lifetime' || pkg === 'free';
 }
 
 export function isLegacyPriority(biz: Partial<Business>): boolean {
   const pkg = (biz.packageId || '').trim().toLowerCase();
-  return pkg === 'priority' || pkg === 'premium';
+  return pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'premium';
 }
 
 function parseDateSafe(input?: string | Date | null): Date | null {
@@ -68,40 +136,34 @@ function parseDateSafe(input?: string | Date | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/**
- * Computes the complete effective entitlement state for a business at a given instant `now`.
- *
- * Implements all 5 Scenarios cleanly AND stays 100% compatible with legacy Firestore records:
- * - Scenario A: Standard Lifetime only -> active permanently, 3 photos, standard placement
- * - Scenario B: Premium Monthly only -> active for 30 days, inactive after expiry
- * - Scenario C: Premium Yearly only -> active for 365 days, inactive after expiry
- * - Scenario D: Standard Lifetime + Premium -> Premium features while active; auto-downgrades to Standard on expiry
- * - Scenario E: Premium-only later purchases Standard Lifetime -> permanently active even after Premium expires
- */
 export interface EffectiveEntitlement {
   /** Whether the business should currently appear as an active public listing */
   isPubliclyActive: boolean;
-  /** Whether the business holds an active Standard Lifetime listing */
+  /** Whether the business holds a permanent legacy Standard Lifetime listing */
   hasStandardLifetime: boolean;
-  /** Whether the business currently has an active Premium subscription */
+  /** Whether the business currently has an active Priority / Premium subscription */
   hasActivePremium: boolean;
-  /** Whether the business previously had Premium which has now expired */
+  /** Whether the business previously had Priority / Premium which has now expired */
   hasExpiredPremium: boolean;
-  /** Effective display tier: 'premium' | 'standard' | 'inactive' */
+  /** Whether the business has an active Basic paid subscription */
+  hasActiveBasicSubscription: boolean;
+  /** Whether a Basic subscription has expired */
+  hasExpiredBasic: boolean;
+  /** Effective display tier: 'premium' (Priority) | 'standard' (Basic) | 'inactive' */
   effectiveTier: 'premium' | 'standard' | 'inactive';
   /** Effective active plan label for badges and dashboards */
   effectivePlanLabel: string;
-  /** Effective plan ID */
+  /** Effective canonical plan ID */
   effectivePlanId: ActivePlanId | null;
-  /** Photo upload limit based on current active entitlements (3 for Standard, 6 for Premium) */
+  /** Photo upload limit based on current active entitlements (3 for Basic, 6 for Priority) */
   photoLimit: number;
-  /** True if eligible for Premium badge, priority placement, featured profile & offers promotion */
+  /** True if eligible for Gold Priority Badge, priority placement & offers promotion */
   canUsePremiumFeatures: boolean;
-  /** Exact Premium expiry Date if applicable */
+  /** Exact subscription expiry Date if applicable */
   premiumExpiresAt: Date | null;
-  /** ISO date string (YYYY-MM-DD) of Premium expiry */
+  /** ISO date string (YYYY-MM-DD) of expiry */
   premiumExpiryDateStr: string | null;
-  /** Exact remaining whole days until Premium expires (negative if expired, null if no Premium) */
+  /** Exact remaining whole days until expiry (negative if expired, null if no expiry) */
   daysRemaining: number | null;
   /** Expiry reminder state: '2_days' | '7_days' | 'expired' | 'none' */
   reminderUrgency: '2_days' | '7_days' | 'expired' | 'none';
@@ -109,6 +171,15 @@ export interface EffectiveEntitlement {
   statusSummary: string;
 }
 
+/**
+ * Computes the complete effective entitlement state for a business at `now`.
+ * Preserves 100% compatibility with ALL existing Firestore records:
+ * - Legacy `standard_lifetime` / `complete` / `hasStandardLifetime: true` -> active Basic permanently
+ * - Legacy `premium_monthly` / `premium_yearly` / `premium` -> active Priority until expiry
+ * - Restored `basic` (3/6/12 calendar months) -> active Basic until expiry
+ * - Restored `priority` (3/6/12 calendar months) -> active Priority until expiry
+ * - Standard Lifetime + Priority -> auto-downgrades to Basic when Priority expires
+ */
 export function getEffectiveEntitlement(
   biz: Partial<Business> | null | undefined,
   now: Date = new Date()
@@ -119,6 +190,8 @@ export function getEffectiveEntitlement(
       hasStandardLifetime: false,
       hasActivePremium: false,
       hasExpiredPremium: false,
+      hasActiveBasicSubscription: false,
+      hasExpiredBasic: false,
       effectiveTier: 'inactive',
       effectivePlanLabel: 'Inactive',
       effectivePlanId: null,
@@ -136,118 +209,140 @@ export function getEffectiveEntitlement(
   const isPublishedFlag = biz.isPublished !== false;
   const isPaid = biz.paymentStatus === 'paid';
   const isExpiredPayment = biz.paymentStatus === 'expired';
+  const isExplicitlyInactive = biz.subscriptionStatus === 'inactive';
+  const isExplicitlyExpired = biz.subscriptionStatus === 'expired' || isExpiredPayment;
 
-  // Determine Standard Lifetime ownership:
-  // - Explicit `hasStandardLifetime: true` OR paid `standard_lifetime` -> permanently active (never expires)
-  // - Legacy `complete` / `basic` -> active permanently if no expiry date, OR while `listingExpiresAt` is unexpired
-  //   (preserving all live Firestore records seamlessly while respecting explicit legacy expiry dates)
+  const pkgNorm = String(biz.planId || biz.packageId || '').trim().toLowerCase();
+
+  // 1. Check permanent legacy Standard Lifetime ownership (never disrupts existing live businesses)
   const hasExplicitLifetime = biz.hasStandardLifetime === true;
-  const isNewStandardPlan = biz.packageId === 'standard_lifetime';
-  const isLegacyStd = isLegacyStandardComplete(biz);
-  const legacyStdExpDate = isLegacyStd ? parseDateSafe(biz.listingExpiresAt) : null;
+  const isLegacyStdLifetime =
+    biz.packageId === 'standard_lifetime' || isLegacyStandardComplete(biz);
+  const legacyStdExpDate = isLegacyStdLifetime ? parseDateSafe(biz.listingExpiresAt) : null;
   const isLegacyStdValid =
-    isLegacyStd && isPaid && (!legacyStdExpDate || legacyStdExpDate.getTime() >= now.getTime());
+    isLegacyStdLifetime &&
+    isPaid &&
+    !isExplicitlyInactive &&
+    (!legacyStdExpDate || legacyStdExpDate.getTime() >= now.getTime());
 
   const hasStandardLifetime =
-    hasExplicitLifetime || (isNewStandardPlan && isPaid) || isLegacyStdValid;
+    !isExplicitlyInactive && (hasExplicitLifetime || isLegacyStdValid);
 
-  // Determine Premium subscription dates (prefer dedicated fields, fall back to legacy listingExpiresAt)
-  const rawPremiumExpiry =
-    biz.premiumExpiresAt ||
-    (isPremiumPlanId(biz.packageId) || isLegacyPriority(biz) ? biz.listingExpiresAt : undefined);
-  const premiumExpDate = parseDateSafe(rawPremiumExpiry);
-  const hasPremiumRecord =
-    biz.premiumStatus === 'active' ||
-    biz.premiumStatus === 'expired' ||
-    isPremiumPlanId(biz.packageId) ||
-    isLegacyPriority(biz);
+  // 2. Check Priority / Premium subscription
+  const isPriorityPkg = isPremiumPlanId(biz.planId) || isPremiumPlanId(biz.packageId) || isLegacyPriority(biz);
+  const rawPriorityExpiry =
+    biz.listingExpiresAt || biz.premiumExpiresAt;
+  const hasPriorityRecord =
+    isPriorityPkg || biz.premiumStatus === 'active' || biz.premiumStatus === 'expired';
+  const priorityExpDate = hasPriorityRecord ? parseDateSafe(rawPriorityExpiry) : null;
 
-  let daysRemaining: number | null = null;
-  if (premiumExpDate) {
-    daysRemaining = Math.ceil((premiumExpDate.getTime() - now.getTime()) / MS_PER_DAY);
-  }
-
-  const isPremiumUnexpired = premiumExpDate ? premiumExpDate.getTime() >= now.getTime() : false;
+  const isPriorityUnexpired = priorityExpDate ? priorityExpDate.getTime() >= now.getTime() : false;
   const hasActivePremium =
-    hasPremiumRecord &&
+    hasPriorityRecord &&
+    !isExplicitlyInactive &&
+    !isExplicitlyExpired &&
     biz.premiumStatus !== 'expired' &&
-    !isExpiredPayment &&
-    (isPaid || hasExplicitLifetime || biz.premiumStatus === 'active') &&
-    isPremiumUnexpired;
+    (isPaid || hasExplicitLifetime || biz.premiumStatus === 'active' || biz.subscriptionStatus === 'active') &&
+    isPriorityUnexpired;
 
   const hasExpiredPremium =
-    hasPremiumRecord && !hasActivePremium && Boolean(premiumExpDate && premiumExpDate.getTime() < now.getTime());
+    hasPriorityRecord &&
+    !hasActivePremium &&
+    Boolean(priorityExpDate && priorityExpDate.getTime() < now.getTime());
 
-  // Determine effective tier & active status
+  // 3. Check Basic subscription (restored 3/6/12 month plan OR legacy `basic` record)
+  const isBasicPkg = pkgNorm === 'basic' || (!isPriorityPkg && !isLegacyStdLifetime && biz.planId === 'basic');
+  const basicExpDate = isBasicPkg ? parseDateSafe(biz.listingExpiresAt) : null;
+  const hasActiveBasicSubscription =
+    isBasicPkg &&
+    isPaid &&
+    !isExplicitlyInactive &&
+    !isExplicitlyExpired &&
+    (!basicExpDate || basicExpDate.getTime() >= now.getTime());
+
+  const hasExpiredBasic =
+    isBasicPkg &&
+    !hasActiveBasicSubscription &&
+    Boolean(basicExpDate && basicExpDate.getTime() < now.getTime());
+
+  // Compute remaining days from whichever expiry applies
+  const relevantExpDate = hasPriorityRecord ? priorityExpDate : basicExpDate;
+  const relevantExpStr = relevantExpDate ? relevantExpDate.toISOString().split('T')[0] : null;
+  let daysRemaining: number | null = null;
+  if (relevantExpDate) {
+    daysRemaining = Math.ceil((relevantExpDate.getTime() - now.getTime()) / MS_PER_DAY);
+  }
+
+  // 4. Determine effective tier, label, photo limit & status summary
   let effectiveTier: 'premium' | 'standard' | 'inactive' = 'inactive';
   let effectivePlanId: ActivePlanId | null = null;
   let effectivePlanLabel = 'Inactive';
   let photoLimit = 0;
-  let statusSummary = 'Awaiting admin approval and payment verification.';
+  let statusSummary = 'Awaiting Main Admin approval and payment verification.';
 
   if (hasActivePremium) {
     effectiveTier = 'premium';
-    const resolvedPrem: ActivePlanId =
-      biz.premiumPlan === 'premium_monthly' || biz.packageId === 'premium_monthly'
-        ? 'premium_monthly'
-        : 'premium_yearly';
-    effectivePlanId = resolvedPrem;
-    effectivePlanLabel = hasStandardLifetime
-      ? `${BUSINESS_PLANS[resolvedPrem].shortName} + Lifetime`
-      : BUSINESS_PLANS[resolvedPrem].name;
+    effectivePlanId = 'priority';
+    const durLabel = biz.subscriptionDuration ? ` (${formatDurationLabel(biz.subscriptionDuration)})` : '';
+    effectivePlanLabel = `Priority Listing${durLabel}`;
     photoLimit = 6;
-    statusSummary = hasStandardLifetime
-      ? `Premium active until ${rawPremiumExpiry?.slice(0, 10)}. Will auto-downgrade to Standard Lifetime after expiry.`
-      : `Premium subscription active until ${rawPremiumExpiry?.slice(0, 10)}.`;
+    statusSummary = `Priority Listing active until ${relevantExpStr}.`;
+  } else if (hasActiveBasicSubscription) {
+    effectiveTier = 'standard';
+    effectivePlanId = 'basic';
+    const durLabel = biz.subscriptionDuration ? ` (${formatDurationLabel(biz.subscriptionDuration)})` : '';
+    effectivePlanLabel = `Basic Listing${durLabel}`;
+    photoLimit = 3;
+    statusSummary = basicExpDate
+      ? `Basic Listing active until ${relevantExpStr}.`
+      : 'Basic Listing active.';
   } else if (hasStandardLifetime) {
     effectiveTier = 'standard';
-    effectivePlanId = 'standard_lifetime';
-    effectivePlanLabel = 'Standard Lifetime';
+    effectivePlanId = 'basic';
+    effectivePlanLabel = 'Basic (Legacy Lifetime)';
     photoLimit = 3;
     statusSummary = hasExpiredPremium
-      ? 'Premium expired — automatically downgraded to Standard Lifetime (listing remains active).'
-      : 'Standard Lifetime active permanently.';
+      ? 'Priority expired — automatically downgraded to legacy Standard Lifetime listing.'
+      : 'Legacy Standard Lifetime listing active.';
   } else if (hasExpiredPremium) {
     effectiveTier = 'inactive';
-    effectivePlanId =
-      biz.premiumPlan === 'premium_monthly' || biz.packageId === 'premium_monthly'
-        ? 'premium_monthly'
-        : 'premium_yearly';
-    effectivePlanLabel = 'Premium Expired';
-    photoLimit = 6; // retain data; do not delete photos
-    statusSummary = 'Premium subscription expired. Listing is inactive until renewed or converted to Standard Lifetime.';
+    effectivePlanId = 'priority';
+    effectivePlanLabel = 'Priority Expired';
+    photoLimit = 6; // retain photos; never delete data
+    statusSummary = 'Priority Listing expired. Renew to restore public visibility.';
+  } else if (hasExpiredBasic) {
+    effectiveTier = 'inactive';
+    effectivePlanId = 'basic';
+    effectivePlanLabel = 'Basic Expired';
+    photoLimit = 3;
+    statusSummary = 'Basic Listing expired. Renew to restore public visibility.';
   } else {
-    // Unpaid / pending business
-    const req = resolvePlanId(biz.packageId);
+    const req = resolvePlanId(biz.planId || biz.packageId);
     effectivePlanId = req;
-    effectivePlanLabel = BUSINESS_PLANS[req].shortName;
+    effectivePlanLabel = BUSINESS_PLANS[req].name;
     photoLimit = BUSINESS_PLANS[req].photoLimit;
     if (biz.paymentStatus === 'pending_verification') {
-      statusSummary = 'Payment submitted — awaiting admin verification.';
+      statusSummary = 'Payment submitted — awaiting Main Admin verification.';
     } else if (biz.paymentStatus === 'rejected') {
       statusSummary = 'Payment rejected — please resubmit valid transaction reference.';
     } else if (biz.approvalStatus === 'pending') {
-      statusSummary = 'Registration submitted — awaiting admin review.';
+      statusSummary = 'Registration submitted — awaiting Main Admin review.';
     } else if (biz.approvalStatus === 'rejected') {
-      statusSummary = 'Registration rejected by administrator.';
+      statusSummary = 'Registration rejected by Main Admin.';
     }
   }
 
-  // Legacy Standard `complete` with a future/past listingExpiresAt:
-  // Per migration safety, existing `complete` records are treated as active Standard Lifetime
-  // (never abruptly hiding existing live shops Naveen's, Kalpataru, Blue Lagoon!).
-  const isPubliclyActive = isApproved && isPublishedFlag && (hasActivePremium || hasStandardLifetime);
+  const isPubliclyActive =
+    isApproved &&
+    isPublishedFlag &&
+    (hasActivePremium || hasActiveBasicSubscription || hasStandardLifetime);
 
-  // Determine reminder urgency for Premium plans
   let reminderUrgency: EffectiveEntitlement['reminderUrgency'] = 'none';
-  if (hasExpiredPremium) {
+  if (hasExpiredPremium || hasExpiredBasic) {
     reminderUrgency = 'expired';
-  } else if (hasActivePremium && daysRemaining !== null) {
-    if (daysRemaining <= 2) {
-      reminderUrgency = '2_days';
-    } else if (daysRemaining <= 7) {
-      reminderUrgency = '7_days';
-    }
+  } else if (relevantExpDate && daysRemaining !== null && (hasActivePremium || hasActiveBasicSubscription)) {
+    if (daysRemaining <= 2) reminderUrgency = '2_days';
+    else if (daysRemaining <= 7) reminderUrgency = '7_days';
   }
 
   return {
@@ -255,13 +350,15 @@ export function getEffectiveEntitlement(
     hasStandardLifetime,
     hasActivePremium,
     hasExpiredPremium,
+    hasActiveBasicSubscription,
+    hasExpiredBasic,
     effectiveTier,
     effectivePlanLabel,
     effectivePlanId,
     photoLimit,
     canUsePremiumFeatures: hasActivePremium,
-    premiumExpiresAt: premiumExpDate,
-    premiumExpiryDateStr: premiumExpDate ? premiumExpDate.toISOString().split('T')[0] : null,
+    premiumExpiresAt: relevantExpDate,
+    premiumExpiryDateStr: relevantExpStr,
     daysRemaining,
     reminderUrgency,
     statusSummary,
@@ -269,141 +366,160 @@ export function getEffectiveEntitlement(
 }
 
 /**
- * Computes the next start & end dates for a verified plan activation/renewal.
- * - Standard Lifetime: never expires (periodEnd = 'Lifetime')
- * - Premium renewal BEFORE expiry: extends from existing premiumExpiresAt
- * - Premium renewal AFTER expiry or new purchase: starts from `activationDate`
+ * Computes exact calendar-month subscription start & end dates from actual activation date.
+ * - Renewing BEFORE expiry stacks the calendar months onto the existing expiry date.
+ * - Renewing AFTER expiry or activating fresh starts from `activationDate`.
  */
 export function computePlanPeriod(
-  planId: ActivePlanId,
+  planId: ListingPackageId | string,
   existingBusiness?: Partial<Business> | null,
-  activationDate: Date = new Date()
-): { periodStart: string; periodEnd: string; periodDays: number | null; validityLabel: string } {
-  const plan = BUSINESS_PLANS[planId];
-  const todayStr = activationDate.toISOString().split('T')[0];
-
-  if (plan.validityDays === null) {
-    return {
-      periodStart: todayStr,
-      periodEnd: 'Lifetime',
-      periodDays: null,
-      validityLabel: 'Lifetime (One-time)',
-    };
-  }
+  activationDate: Date = new Date(),
+  durationMonths?: SubscriptionDurationMonths | number | null
+): {
+  planId: CorePlanId;
+  durationMonths: SubscriptionDurationMonths;
+  periodStart: string;
+  periodEnd: string;
+  periodDays: number;
+  validityLabel: string;
+} {
+  const canonical = resolvePlanId(planId);
+  const months = normalizeDurationMonths(durationMonths || existingBusiness?.subscriptionDuration, planId);
+  const activationDateStr = activationDate.toISOString().split('T')[0];
 
   let start = new Date(activationDate.getTime());
   if (existingBusiness) {
-    const ent = getEffectiveEntitlement(existingBusiness, activationDate);
-    if (ent.hasActivePremium && ent.premiumExpiresAt && ent.premiumExpiresAt.getTime() > activationDate.getTime()) {
-      // Renewal BEFORE expiry: stack new validity period onto current expiry date
-      start = new Date(ent.premiumExpiresAt.getTime());
+    const existingExp = parseDateSafe(existingBusiness.listingExpiresAt || existingBusiness.premiumExpiresAt);
+    const sameActiveTier =
+      (canonical === 'priority' && getEffectiveEntitlement(existingBusiness, activationDate).hasActivePremium) ||
+      (canonical === 'basic' && getEffectiveEntitlement(existingBusiness, activationDate).hasActiveBasicSubscription);
+    if (sameActiveTier && existingExp && existingExp.getTime() > activationDate.getTime()) {
+      // Renewal before expiry: extend from current expiry date
+      start = new Date(
+        Date.UTC(
+          existingExp.getUTCFullYear(),
+          existingExp.getUTCMonth(),
+          existingExp.getUTCDate()
+        )
+      );
     }
   }
 
-  const end = new Date(start.getTime() + plan.validityDays * MS_PER_DAY);
+  const end = addCalendarMonths(start, months);
+  const endStr = end.toISOString().split('T')[0];
+  const periodDays = Math.round((end.getTime() - start.getTime()) / MS_PER_DAY);
+
   return {
-    periodStart: todayStr,
-    periodEnd: end.toISOString().split('T')[0],
-    periodDays: plan.validityDays,
-    validityLabel: plan.validityLabel,
+    planId: canonical,
+    durationMonths: months,
+    periodStart: activationDateStr,
+    periodEnd: endStr,
+    periodDays,
+    validityLabel: formatDurationLabel(months),
   };
 }
 
 /**
- * Applies a verified payment to a business record, handling all 5 scenarios cleanly
- * and recording an immutable subscription history entry.
+ * Applies a verified payment to a business record, saving ALL required subscription fields:
+ * planId, planName, planPrice, subscriptionDuration, activatedAt, listingExpiresAt,
+ * paymentStatus, subscriptionStatus — with ZERO undefined fields.
  */
 export function applyVerifiedPlanToBusiness(
   business: Business,
-  planId: ActivePlanId,
+  planIdInput: ListingPackageId | string,
   options: {
+    durationMonths?: SubscriptionDurationMonths | number;
     referenceNumber?: string;
     amount?: number;
     performedBy: string;
     activationDate?: Date;
     notes?: string;
+    customPricing?: Partial<Record<CorePlanId, Partial<Record<SubscriptionDurationMonths, number>>>> | null;
   }
 ): Business {
   const now = options.activationDate || new Date();
   const nowIso = now.toISOString();
+  const canonical = resolvePlanId(planIdInput);
+  const plan = BUSINESS_PLANS[canonical];
+  const durationMonths = normalizeDurationMonths(
+    options.durationMonths ?? business.subscriptionDuration,
+    planIdInput
+  );
+  const authoritativePrice = getAuthoritativePlanPrice(canonical, durationMonths, options.customPricing);
+  const period = computePlanPeriod(canonical, business, now, durationMonths);
   const entBefore = getEffectiveEntitlement(business, now);
-  const plan = BUSINESS_PLANS[planId];
-  const period = computePlanPeriod(planId, business, now);
-
-  const previousPlanLabel = entBefore.effectivePlanLabel;
   const history = Array.isArray(business.subscriptionHistory) ? [...business.subscriptionHistory] : [];
 
-  let updated: Business = {
+  const isSameTierRenewal =
+    (canonical === 'priority' && entBefore.hasActivePremium) ||
+    (canonical === 'basic' && entBefore.hasActiveBasicSubscription);
+  const action: SubscriptionHistoryEntry['action'] = isSameTierRenewal
+    ? 'renewed'
+    : entBefore.isPubliclyActive && canonical === 'priority'
+    ? 'upgraded'
+    : entBefore.isPubliclyActive && canonical === 'basic'
+    ? 'downgraded'
+    : 'activated';
+
+  const effectiveActivatedAt = isSameTierRenewal && business.activatedAt ? business.activatedAt : nowIso;
+
+  const updated: Business = {
     ...business,
     approvalStatus: business.approvalStatus === 'pending' ? 'approved' : business.approvalStatus,
     paymentStatus: 'paid',
+    subscriptionStatus: 'active',
     isPublished: true,
+    // Canonical restored fields
+    planId: canonical,
+    planName: plan.name,
+    planPrice: authoritativePrice,
+    subscriptionDuration: durationMonths,
+    activatedAt: effectiveActivatedAt,
+    listingStartAt: period.periodStart,
+    listingExpiresAt: period.periodEnd,
+    // Synchronized legacy fields for full compatibility
+    packageId: canonical,
     lastPlanChangeAt: nowIso,
     updatedAt: nowIso,
   };
 
-  let action: SubscriptionHistoryEntry['action'] = 'activated';
-
-  if (planId === 'standard_lifetime') {
-    // Scenario A or Scenario E (Premium-only converting to Standard Lifetime)
-    const wasPremiumOnly = (entBefore.hasActivePremium || entBefore.hasExpiredPremium) && !entBefore.hasStandardLifetime;
-    action = wasPremiumOnly ? 'converted_to_lifetime' : 'activated';
-
-    updated.hasStandardLifetime = true;
-    updated.standardActivatedAt = updated.standardActivatedAt || nowIso;
-
-    if (entBefore.hasActivePremium) {
-      // Keep active Premium intact while adding permanent Standard Lifetime safety net
-      updated.isSponsored = true;
-    } else {
-      updated.packageId = 'standard_lifetime';
-      updated.isSponsored = false;
-      updated.isTop10 = false;
-      updated.listingStartAt = period.periodStart;
-      delete updated.listingExpiresAt; // Lifetime — no expiry
-    }
-  } else {
-    // Premium Monthly (30 days) or Premium Yearly (365 days)
-    if (entBefore.hasActivePremium) {
-      action = 'renewed';
-    } else if (entBefore.hasStandardLifetime) {
-      action = 'upgraded';
-    } else if (entBefore.hasExpiredPremium) {
-      action = 'renewed';
-    } else {
-      action = 'activated';
-    }
-
-    const effectiveStart =
-      entBefore.hasActivePremium && business.premiumStartAt ? business.premiumStartAt : period.periodStart;
-
-    updated.packageId = planId;
-    updated.premiumPlan = planId;
-    updated.premiumStatus = 'active';
-    updated.premiumStartAt = effectiveStart;
-    updated.premiumExpiresAt = period.periodEnd;
-    updated.listingStartAt = effectiveStart;
-    updated.listingExpiresAt = period.periodEnd;
+  if (canonical === 'priority') {
     updated.isSponsored = true;
-    updated.hasStandardLifetime = entBefore.hasStandardLifetime || business.hasStandardLifetime === true;
+    updated.premiumStatus = 'active';
+    updated.premiumPlan = 'priority';
+    updated.premiumStartAt = effectiveActivatedAt;
+    updated.premiumExpiresAt = period.periodEnd;
+  } else {
+    updated.isSponsored = false;
+    updated.isTop10 = false;
+    // Preserve permanent legacy safety net flag only if the business already owned one
+    if (business.hasStandardLifetime === true) {
+      updated.hasStandardLifetime = true;
+    }
+    updated.premiumStatus = 'none';
+    updated.premiumPlan = null;
+    delete updated.premiumExpiresAt;
+    delete updated.premiumStartAt;
   }
 
-  history.unshift({
+  const historyEntry: SubscriptionHistoryEntry = {
     id: `sub-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-    planId,
-    planName: plan.name,
+    planId: canonical,
+    planName: `${plan.name} (${period.validityLabel})`,
     action,
-    previousPlan: previousPlanLabel,
+    previousPlan: entBefore.effectivePlanLabel,
     startDate: period.periodStart,
-    endDate: plan.validityDays === null ? null : period.periodEnd,
-    amount: options.amount ?? plan.price,
-    referenceNumber: options.referenceNumber,
-    notes: options.notes,
+    endDate: period.periodEnd,
+    amount: options.amount ?? authoritativePrice,
     recordedAt: nowIso,
     recordedBy: options.performedBy,
-  });
+  };
+  if (options.referenceNumber) historyEntry.referenceNumber = options.referenceNumber;
+  if (options.notes) historyEntry.notes = options.notes;
 
+  history.unshift(historyEntry);
   updated.subscriptionHistory = history.slice(0, 50);
+
   return updated;
 }
 
@@ -421,14 +537,14 @@ export function generateReceiptNumber(paymentId: string, dateStr?: string): stri
 }
 
 /**
- * Enforces exact photo limit for a plan (3 for Standard Lifetime, 6 for Premium).
+ * Enforces exact photo limit for a plan (3 for Basic, 6 for Priority).
  */
 export function getPhotoLimitForPlan(packageId?: string | null, biz?: Partial<Business>): number {
   if (biz) {
     const ent = getEffectiveEntitlement(biz);
     if (ent.photoLimit > 0) return ent.photoLimit;
   }
-  return getPlanDefinition(packageId || 'standard_lifetime').photoLimit;
+  return getPlanDefinition(packageId || 'basic').photoLimit;
 }
 
 /**
@@ -439,7 +555,7 @@ export function getPendingExpiryReminder(
   now: Date = new Date()
 ): { due: false } | { due: true; type: '7_days' | '2_days'; daysRemaining: number; expiryDate: string } {
   const ent = getEffectiveEntitlement(biz, now);
-  if (!ent.hasActivePremium || !ent.premiumExpiryDateStr || ent.daysRemaining === null) {
+  if ((!ent.hasActivePremium && !ent.hasActiveBasicSubscription) || !ent.premiumExpiryDateStr || ent.daysRemaining === null) {
     return { due: false };
   }
   const type: '7_days' | '2_days' | null =
@@ -466,15 +582,16 @@ export function getReceiptDisplayData(payment: PaymentRecord) {
   return {
     receiptNumber: payment.receiptNumber || generateReceiptNumber(payment.id, payment.paymentDate),
     businessName: payment.businessName,
-    planName: payment.packageName || getPlanDefinition(payment.packageId).name,
+    planName: payment.planName || payment.packageName || getPlanDefinition(payment.packageId).name,
     amountFormatted: `₹${Number(payment.amount || 0).toLocaleString('en-IN')}`,
     paymentDate: payment.paymentDate,
     referenceNumber: payment.referenceNumber,
     paymentMethod: payment.paymentMethod.replace('_', ' ').toUpperCase(),
     validityLabel:
       payment.validityLabel ||
+      (payment.subscriptionDuration ? formatDurationLabel(payment.subscriptionDuration) : null) ||
       (payment.periodEnd === 'Lifetime'
-        ? 'Lifetime (One-time)'
+        ? 'Lifetime (Legacy)'
         : `${payment.periodStart} to ${payment.periodEnd}`),
     status: payment.status.toUpperCase(),
   };

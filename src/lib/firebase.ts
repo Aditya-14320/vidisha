@@ -2,9 +2,10 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+import { getFunctions } from 'firebase/functions';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBduMi8OWSy6N_ir5PZdubwDDChbIaR_k0",
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "vidishahub-57555.firebaseapp.com",
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "vidishahub-57555",
@@ -28,6 +29,7 @@ const app = isFirebaseConfigured
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
 export const storage = app ? getStorage(app) : null;
+export const functions = app ? getFunctions(app, 'asia-south1') : null;
 export const googleProvider = new GoogleAuthProvider();
 
 // Initialize Analytics conditionally

@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SEOHead } from '../../components/seo/SEOHead';
 
 export const AdminLoginPage: React.FC = () => {
-  const { loginWithEmail, loginWithGoogle, isAdmin } = useAuth();
+  const { loginWithEmail, loginWithGoogle, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -14,7 +14,7 @@ export const AdminLoginPage: React.FC = () => {
   const [error, setError] = useState('');
 
   // If already logged in, redirect to admin dashboard
-  if (isAdmin) {
+  if (!authLoading && isAdmin) {
     return <Navigate to="/admin/dashboard" replace />;
   }
 
@@ -57,7 +57,7 @@ export const AdminLoginPage: React.FC = () => {
             VIDISHACITY BUSINESS Admin
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Restricted portal for verified administrators. All administrative access is authenticated and audited.
+            Restricted portal for Main Admin (Owner) and authorized Staff Admins. All access is role-verified and audited.
           </p>
         </div>
 

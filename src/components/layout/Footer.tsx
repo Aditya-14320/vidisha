@@ -26,7 +26,7 @@ export const Footer: React.FC = () => {
             <p className="text-xs font-semibold text-gold-300">
               {BRAND_TAGLINE}
             </p>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-300 leading-relaxed">
               Local business discovery platform dedicated to Vidisha’s shops, restaurants, hotels, professionals, and services.
             </p>
             <div className="flex items-center space-x-2 text-xs text-slate-300 pt-1">
@@ -92,7 +92,7 @@ export const Footer: React.FC = () => {
             <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-4 border-b border-navy-700 pb-2">
               Contact & Support
             </h3>
-            <p className="text-xs text-slate-400 mb-3.5 leading-relaxed">
+            <p className="text-xs text-slate-300 mb-3.5 leading-relaxed">
               Questions about listing verification, payments, or renewals?
             </p>
             <div className="space-y-2.5 text-xs">
@@ -116,18 +116,18 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Commercial & Placement Disclosure */}
-        <div className="border border-navy-700 bg-navy-950/60 rounded-xl p-4 text-xs text-slate-400 leading-relaxed">
-          <p className="font-semibold text-gold-400 mb-1">
-            Directory Placement & Commercial Disclosure
+        <div className="border border-navy-700 bg-navy-950/60 rounded-xl p-4 text-xs text-slate-300 leading-relaxed">
+          <p className="font-semibold text-gold-300 mb-1">
+            Directory Placement &amp; Commercial Disclosure
           </p>
           <p>
-            {BRAND_NAME} (vidishacity.in) is a local business discovery and advertising platform for Vidisha, Madhya Pradesh. Featured, Premium, and Sponsored badges represent commercial listing placements and do not constitute an independent endorsement. Standard Lifetime listings remain active subject to continued platform operation and listing eligibility.
+            {BRAND_NAME} (vidishacity.in) is a local business discovery and advertising platform for Vidisha, Madhya Pradesh. Gold Priority, Featured, and Sponsored badges represent commercial paid placements and do not constitute an independent endorsement or affect actual business ratings. Existing legacy Standard Lifetime listings remain active subject to continued platform operation and listing eligibility.
           </p>
         </div>
 
-        <div className="mt-8 text-center text-xs text-slate-400 space-y-1">
+        <div className="mt-8 text-center text-xs text-slate-300 space-y-1">
           <p>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</p>
-          <p className="text-gold-400/90 font-medium">{BRAND_TAGLINE}</p>
+          <p className="text-gold-300 font-medium">{BRAND_TAGLINE}</p>
         </div>
       </div>
     </footer>

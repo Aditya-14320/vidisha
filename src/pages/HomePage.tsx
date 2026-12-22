@@ -336,7 +336,7 @@ export const HomePage: React.FC = () => {
                   Promote Your Store Offers to Vidisha Shoppers
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                  Premium Monthly (₹349) and Premium Yearly (₹2,499) members can publish exclusive offers directly to local customers.
+                  Priority Listing members get 1 month Offers Page promotion, 1 eligible in-store offer/campaign, and a 7-day homepage slide banner.
                 </p>
               </div>
               <Link
@@ -383,7 +383,7 @@ export const HomePage: React.FC = () => {
               {
                 icon: TrendingUp,
                 title: 'Flexible Transparent Plans',
-                desc: 'Start with a ₹499 Standard Lifetime listing or boost visibility anytime with Premium Monthly or Yearly.',
+                desc: 'Choose Basic Listing from ₹1,499 / 3 months or upgrade to Priority Listing from ₹2,499 / 3 months for top paid placement.',
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -418,10 +418,9 @@ export const HomePage: React.FC = () => {
                 Grow Your Business in Vidisha Today
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Get your dedicated digital profile on vidishacity.in. Standard Lifetime listing starts at just{' '}
-                <strong className="text-white">₹499 one-time</strong>, or choose Premium visibility at{' '}
-                <strong className="text-gold-300">₹349 / 30 days</strong> or{' '}
-                <strong className="text-gold-300">₹2,499 / 365 days</strong>.
+                Get your dedicated digital profile on vidishacity.in. Basic Listing starts at{' '}
+                <strong className="text-white">₹1,499 / 3 months</strong>, or choose Priority Listing starting at{' '}
+                <strong className="text-gold-300">₹2,499 / 3 months</strong> for top paid visibility, offers promotion &amp; a 7-day homepage banner.
               </p>
             </div>
 

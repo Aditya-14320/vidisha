@@ -86,43 +86,47 @@ function isBusinessPublished(biz, now = new Date()) {
   if (!biz) return false;
   if (biz.approvalStatus !== 'approved') return false;
   if (biz.isPublished === false) return false;
+  if (biz.subscriptionStatus === 'inactive' || biz.subscriptionStatus === 'expired') return false;
 
-  const pkg = String(biz.packageId || '').trim().toLowerCase();
+  const pkg = String(biz.planId || biz.packageId || '').trim().toLowerCase();
   const isPaid = biz.paymentStatus === 'paid';
-  const isLegacyStd = pkg === 'complete' || pkg === 'basic';
+  const parseExp = (raw) => {
+    if (!raw) return null;
+    const s = String(raw).trim();
+    if (!s) return null;
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T23:59:59.999Z` : s);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+
+  // Legacy permanent Standard Lifetime / Complete records
+  const isLegacyStd = pkg === 'complete' || pkg === 'standard_lifetime' || pkg === 'free';
   let isLegacyStdValid = false;
   if (isLegacyStd && isPaid) {
-    if (!biz.listingExpiresAt) {
-      isLegacyStdValid = true;
-    } else {
-      const s = String(biz.listingExpiresAt).trim();
-      const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T23:59:59.999Z` : s);
-      isLegacyStdValid = Number.isNaN(d.getTime()) || d >= now;
-    }
+    const d = parseExp(biz.listingExpiresAt);
+    isLegacyStdValid = !d || d >= now;
   }
-  const hasStandardLifetime =
-    biz.hasStandardLifetime === true ||
-    (pkg === 'standard_lifetime' && isPaid) ||
-    isLegacyStdValid;
+  const hasStandardLifetime = biz.hasStandardLifetime === true || isLegacyStdValid;
 
-  const rawPremiumExpiry =
-    biz.premiumExpiresAt ||
-    ((pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'priority' || pkg === 'premium')
-      ? biz.listingExpiresAt
-      : null);
+  // Restored Basic Listing (3/6/12 calendar months or legacy basic with no expiry)
+  let hasActiveBasic = false;
+  if (pkg === 'basic' && isPaid && biz.paymentStatus !== 'expired') {
+    const d = parseExp(biz.listingExpiresAt);
+    hasActiveBasic = !d || d >= now;
+  }
 
+  // Priority / legacy Premium Listing
+  const isPriorityPkg =
+    pkg === 'priority' || pkg === 'premium_monthly' || pkg === 'premium_yearly' || pkg === 'premium';
+  const rawPremiumExpiry = biz.listingExpiresAt || biz.premiumExpiresAt;
   let hasActivePremium = false;
-  if (rawPremiumExpiry && biz.premiumStatus !== 'expired' && biz.paymentStatus !== 'expired') {
-    const expStr = typeof rawPremiumExpiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawPremiumExpiry)
-      ? `${rawPremiumExpiry}T23:59:59.999Z`
-      : rawPremiumExpiry;
-    const exp = new Date(expStr);
-    if (!Number.isNaN(exp.getTime()) && exp >= now && (isPaid || biz.premiumStatus === 'active' || biz.hasStandardLifetime === true)) {
+  if ((isPriorityPkg || biz.premiumStatus === 'active') && biz.premiumStatus !== 'expired' && biz.paymentStatus !== 'expired') {
+    const exp = parseExp(rawPremiumExpiry);
+    if (exp && exp >= now && (isPaid || biz.premiumStatus === 'active' || biz.hasStandardLifetime === true)) {
       hasActivePremium = true;
     }
   }
 
-  return hasActivePremium || hasStandardLifetime;
+  return hasActivePremium || hasActiveBasic || hasStandardLifetime;
 }
 
 // Decode Firestore REST Value format into plain JS
@@ -188,7 +192,66 @@ function fetchFirestorePage(collectionName, pageToken) {
   });
 }
 
+function runApprovedBusinessesQuery() {
+  return new Promise((resolve) => {
+    const body = JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'businesses' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'approvalStatus' },
+            op: 'EQUAL',
+            value: { stringValue: 'approved' },
+          },
+        },
+      },
+    });
+    const req = https.request(
+      {
+        hostname: 'firestore.googleapis.com',
+        path: `/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+        },
+        timeout: 10000,
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          resolve({ docs: [], error: `HTTP ${res.statusCode}` });
+          return;
+        }
+        let raw = '';
+        res.on('data', (chunk) => { raw += chunk; });
+        res.on('end', () => {
+          try {
+            const parsed = JSON.parse(raw);
+            const docs = Array.isArray(parsed)
+              ? parsed.filter((row) => row && row.document).map((row) => decodeFirestoreDoc(row.document))
+              : [];
+            resolve({ docs, error: null });
+          } catch (err) {
+            resolve({ docs: [], error: err?.message || 'JSON parse error' });
+          }
+        });
+      }
+    );
+    req.on('error', (err) => resolve({ docs: [], error: err?.message || 'Network error' }));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ docs: [], error: 'Timeout' });
+    });
+    req.write(body);
+    req.end();
+  });
+}
+
 async function fetchFirestoreCollection(collectionName) {
+  if (collectionName === 'businesses') {
+    return runApprovedBusinessesQuery();
+  }
   const allDocs = [];
   let pageToken = null;
   let error = null;

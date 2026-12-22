@@ -23,7 +23,7 @@ import { ScrollToTop } from './components/common/ScrollToTop';
 
 // Admin Pages
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
-import { AdminLayout } from './pages/admin/AdminLayout';
+import { AdminLayout, MainAdminRoute } from './pages/admin/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminBusinessesPage } from './pages/admin/AdminBusinessesPage';
@@ -37,6 +37,14 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminAuditLogsPage } from './pages/admin/AdminAuditLogsPage';
 import { AdminBannersPage } from './pages/admin/AdminBannersPage';
 import { AdminDatabasePage } from './pages/admin/AdminDatabasePage';
+import { AdminStaffPage } from './pages/admin/AdminStaffPage';
+import { AdminStaffDashboardPage } from './pages/admin/AdminStaffDashboardPage';
+import { useAuth } from './context/AuthContext';
+
+const AdminDashboardSwitch: React.FC = () => {
+  const { isMainAdmin } = useAuth();
+  return isMainAdmin ? <AdminDashboardPage /> : <AdminStaffDashboardPage mode="status" />;
+};
 
 export const App: React.FC = () => {
   return (
@@ -89,19 +97,24 @@ export const App: React.FC = () => {
 
         {/* Protected Admin Console Routes */}
         <Route path="/admin" element={<AdminLayout />}>
-          <Route path="dashboard" element={<AdminDashboardPage />} />
-          <Route path="categories" element={<AdminCategoriesPage />} />
-          <Route path="businesses" element={<AdminBusinessesPage />} />
-          <Route path="localities" element={<AdminLocalitiesPage />} />
-          <Route path="seo" element={<AdminSEOPage />} />
-          <Route path="applications" element={<AdminApplicationsPage />} />
-          <Route path="slots" element={<AdminTop10SlotsPage />} />
-          <Route path="payments" element={<AdminPaymentsPage />} />
-          <Route path="banners" element={<AdminBannersPage />} />
-          <Route path="offers" element={<AdminOffersPage />} />
-          <Route path="database" element={<AdminDatabasePage />} />
-          <Route path="reports" element={<AdminReportsPage />} />
-          <Route path="audit" element={<AdminAuditLogsPage />} />
+          <Route path="dashboard" element={<AdminDashboardSwitch />} />
+          {/* Staff Admin simplified routes */}
+          <Route path="staff-add" element={<AdminStaffDashboardPage mode="add" />} />
+          <Route path="my-listings" element={<AdminStaffDashboardPage mode="listings" />} />
+          {/* Main Admin (Owner) strictly restricted routes */}
+          <Route path="categories" element={<MainAdminRoute><AdminCategoriesPage /></MainAdminRoute>} />
+          <Route path="businesses" element={<MainAdminRoute><AdminBusinessesPage /></MainAdminRoute>} />
+          <Route path="localities" element={<MainAdminRoute><AdminLocalitiesPage /></MainAdminRoute>} />
+          <Route path="seo" element={<MainAdminRoute><AdminSEOPage /></MainAdminRoute>} />
+          <Route path="applications" element={<MainAdminRoute><AdminApplicationsPage /></MainAdminRoute>} />
+          <Route path="slots" element={<MainAdminRoute><AdminTop10SlotsPage /></MainAdminRoute>} />
+          <Route path="payments" element={<MainAdminRoute><AdminPaymentsPage /></MainAdminRoute>} />
+          <Route path="banners" element={<MainAdminRoute><AdminBannersPage /></MainAdminRoute>} />
+          <Route path="offers" element={<MainAdminRoute><AdminOffersPage /></MainAdminRoute>} />
+          <Route path="staff" element={<MainAdminRoute><AdminStaffPage /></MainAdminRoute>} />
+          <Route path="database" element={<MainAdminRoute><AdminDatabasePage /></MainAdminRoute>} />
+          <Route path="reports" element={<MainAdminRoute><AdminReportsPage /></MainAdminRoute>} />
+          <Route path="audit" element={<MainAdminRoute><AdminAuditLogsPage /></MainAdminRoute>} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -24,13 +24,26 @@ import {
   EyeOff,
   Globe
 } from 'lucide-react';
-import { Business, Category, ApprovalStatus, PaymentStatus, ListingPackageId } from '../../types';
+import {
+  Business,
+  Category,
+  ApprovalStatus,
+  PaymentStatus,
+  ListingPackageId,
+  SubscriptionDurationMonths,
+  SubscriptionStatus,
+  BUSINESS_PLANS,
+} from '../../types';
+import { getAuthoritativePlanPrice, resolvePlanId } from '../../utils/subscriptionHelpers';
 import { StorageService, DEFAULT_VIDISHA_LOCALITIES } from '../../services/storageService';
 import { CategoryService } from '../../services/categoryService';
+import { StaffService } from '../../services/staffService';
+import { useAuth } from '../../context/AuthContext';
 import { ImageUploadInput } from '../../components/common/ImageUploadInput';
 import { isBusinessPublished } from '../../utils/seoHelpers';
 
 export const AdminBusinessesPage: React.FC = () => {
+  const { currentUser } = useAuth();
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,6 +126,44 @@ export const AdminBusinessesPage: React.FC = () => {
     }
   };
 
+  const handleQuickApprove = async (biz: Business) => {
+    if (!currentUser) return;
+    if (
+      !window.confirm(
+        `Approve "${biz.name}"?\n\nThis approves the listing details. Verify payment in Payments & Receipts to activate its Basic/Priority subscription.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await StaffService.reviewSubmission(currentUser, {
+        businessId: biz.id,
+        action: 'approve',
+      });
+      setMessage({ text: `Approved "${biz.name}" successfully.`, type: 'success' });
+      await loadData();
+    } catch (err: any) {
+      setMessage({ text: `Failed to approve business: ${err.message}`, type: 'error' });
+    }
+  };
+
+  const handleQuickReject = async (biz: Business) => {
+    if (!currentUser) return;
+    const reason = window.prompt(`Reason for rejecting "${biz.name}":`, 'Incomplete or unverified details');
+    if (reason === null) return;
+    try {
+      await StaffService.reviewSubmission(currentUser, {
+        businessId: biz.id,
+        action: 'reject',
+        reason,
+      });
+      setMessage({ text: `Rejected "${biz.name}".`, type: 'success' });
+      await loadData();
+    } catch (err: any) {
+      setMessage({ text: `Failed to reject business: ${err.message}`, type: 'error' });
+    }
+  };
+
   const handleOpenAdd = () => {
     const firstCat = categories[0] || { id: 'cat-restaurants', name: 'Restaurants and Cafes', slug: 'restaurants-and-cafes' };
     const newBiz: Business = {
@@ -138,10 +189,15 @@ export const AdminBusinessesPage: React.FC = () => {
       priceRange: '₹₹',
       approvalStatus: 'approved',
       paymentStatus: 'paid',
+      subscriptionStatus: 'active',
       isPublished: true,
-      packageId: 'standard_lifetime',
-      hasStandardLifetime: true,
-      standardActivatedAt: new Date().toISOString(),
+      packageId: 'basic',
+      planId: 'basic',
+      planName: BUSINESS_PLANS.basic.name,
+      planPrice: getAuthoritativePlanPrice('basic', 3),
+      subscriptionDuration: 3,
+      activatedAt: new Date().toISOString(),
+      hasStandardLifetime: false,
       premiumStatus: 'none',
       premiumPlan: null,
       listingStartAt: new Date().toISOString(),
@@ -152,6 +208,9 @@ export const AdminBusinessesPage: React.FC = () => {
       catalog: [],
       viewCount: 0,
       clickCount: 0,
+      createdByUid: currentUser?.uid,
+      createdByName: currentUser?.name || currentUser?.email || 'Main Admin',
+      createdByRole: 'main_admin',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -520,6 +579,12 @@ export const AdminBusinessesPage: React.FC = () => {
                       >
                         {biz.approvalStatus}
                       </span>
+                      {biz.createdByName && (
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          by {biz.createdByName}
+                          {biz.createdByRole === 'staff' ? ' (Staff)' : ''}
+                        </div>
+                      )}
                     </td>
 
                     <td className="px-4 py-3">
@@ -554,6 +619,24 @@ export const AdminBusinessesPage: React.FC = () => {
 
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end space-x-1.5">
+                        {biz.approvalStatus === 'pending' && (
+                          <>
+                            <button
+                              onClick={() => handleQuickApprove(biz)}
+                              className="p-1.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200"
+                              title="Approve submission"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleQuickReject(biz)}
+                              className="p-1.5 text-red-700 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200"
+                              title="Reject submission"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                         <button
                           onClick={() => handleTogglePublished(biz)}
                           className={`p-1.5 rounded-lg transition-colors ${
@@ -1041,17 +1124,61 @@ export const AdminBusinessesPage: React.FC = () => {
                     <label className="block font-bold text-slate-700 mb-1">Package</label>
                     <select
                       value={editingBiz.packageId}
-                      onChange={(e) => setEditingBiz({ ...editingBiz, packageId: e.target.value as ListingPackageId })}
+                      onChange={(e) => {
+                        const pkg = e.target.value as ListingPackageId;
+                        const canonical = resolvePlanId(pkg);
+                        const dur = editingBiz.subscriptionDuration || 3;
+                        setEditingBiz({
+                          ...editingBiz,
+                          packageId: pkg,
+                          planId: canonical,
+                          planName: BUSINESS_PLANS[canonical].name,
+                          planPrice: getAuthoritativePlanPrice(canonical, dur),
+                        });
+                      }}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white font-semibold"
                     >
-                      <option value="standard_lifetime">Standard Lifetime Listing (₹499 One-time • 3 photos)</option>
-                      <option value="premium_monthly">Premium Monthly (₹349 / 30 days • 6 photos)</option>
-                      <option value="premium_yearly">Premium Yearly (₹2,499 / 365 days • 6 photos)</option>
-                      <option value="complete">Legacy Complete (Standard Lifetime compatible)</option>
-                      <option value="priority">Legacy Priority (Premium compatible)</option>
-                      {editingBiz.packageId === 'basic' && (
-                        <option value="basic" disabled>Basic (Legacy Discontinued)</option>
-                      )}
+                      <option value="priority">Priority Listing (3M ₹2,499 • 6M ₹3,999 • 1Y ₹6,499 • 6 photos)</option>
+                      <option value="basic">Basic Listing (3M ₹1,499 • 6M ₹2,499 • 1Y ₹4,499 • 3 photos)</option>
+                      <option value="standard_lifetime">Legacy Standard Lifetime (Preserved)</option>
+                      <option value="complete">Legacy Complete (Preserved)</option>
+                      <option value="premium_monthly">Legacy Premium Monthly (Preserved)</option>
+                      <option value="premium_yearly">Legacy Premium Yearly (Preserved)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Subscription Duration</label>
+                    <select
+                      value={editingBiz.subscriptionDuration || 3}
+                      onChange={(e) => {
+                        const dur = Number(e.target.value) as SubscriptionDurationMonths;
+                        const canonical = resolvePlanId(editingBiz.planId || editingBiz.packageId);
+                        setEditingBiz({
+                          ...editingBiz,
+                          subscriptionDuration: dur,
+                          planPrice: getAuthoritativePlanPrice(canonical, dur),
+                        });
+                      }}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white"
+                    >
+                      <option value={3}>3 Months (Calendar)</option>
+                      <option value={6}>6 Months (Calendar)</option>
+                      <option value={12}>1 Year / 12 Months (Calendar)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Subscription Status</label>
+                    <select
+                      value={editingBiz.subscriptionStatus || (editingBiz.paymentStatus === 'paid' ? 'active' : 'pending')}
+                      onChange={(e) => setEditingBiz({ ...editingBiz, subscriptionStatus: e.target.value as SubscriptionStatus })}
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus-ring bg-white"
+                    >
+                      <option value="active">Active</option>
+                      <option value="pending">Pending</option>
+                      <option value="inactive">Inactive</option>
+                      <option value="expired">Expired</option>
                     </select>
                   </div>
 

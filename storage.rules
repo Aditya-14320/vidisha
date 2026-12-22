@@ -6,30 +6,100 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    function adminDocPath() {
+      return /databases/(default)/documents/adminUsers/$(request.auth.uid);
+    }
+
+    function isMainAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'main_admin' ||
+        request.auth.token.role == 'superadmin' ||
+        (
+          request.auth.token.admin == true &&
+          request.auth.token.role != 'staff' &&
+          request.auth.token.role != 'disabled'
+        ) ||
+        (
+          firestore.exists(adminDocPath()) &&
+          firestore.get(adminDocPath()).data.role in ['admin', 'superadmin', 'main_admin'] &&
+          firestore.get(adminDocPath()).data.get('isActive', true) != false
+        )
+      );
+    }
+
+    function isStaffAdmin() {
+      return isAuthenticated() && !isMainAdmin() && (
+        (
+          firestore.exists(adminDocPath()) &&
+          firestore.get(adminDocPath()).data.role == 'staff' &&
+          firestore.get(adminDocPath()).data.isActive == true
+        ) ||
+        (
+          request.auth.token.role == 'staff' &&
+          request.auth.token.staff == true &&
+          (!firestore.exists(adminDocPath()) || firestore.get(adminDocPath()).data.isActive == true)
+        )
+      );
+    }
+
+    function isOwnBusiness(businessId) {
+      return firestore.exists(/databases/(default)/documents/businesses/$(businessId)) &&
+        firestore.get(/databases/(default)/documents/businesses/$(businessId)).data.createdByUid == request.auth.uid;
+    }
+
     function isImage() {
-      return request.resource.contentType.matches('image/(jpeg|png|webp|svg\\+xml)');
+      return request.resource != null &&
+        request.resource.contentType.matches('image/(jpeg|png|webp|svg\\+xml)');
     }
 
     function isUnder5MB() {
-      return request.resource.size < 5 * 1024 * 1024;
+      return request.resource != null &&
+        request.resource.size < 5 * 1024 * 1024;
     }
 
-    // Public business photos and media
+    // Staff-scoped business photo uploads:
+    // Staff can upload ONLY inside their own folder and cannot delete any files.
+    match /businesses/staff/{staffUid}/{businessId}/{fileName} {
+      allow read: if true;
+      allow create, update: if isMainAdmin() || (
+        isStaffAdmin() &&
+        request.auth.uid == staffUid &&
+        isImage() &&
+        isUnder5MB()
+      );
+      allow delete: if isMainAdmin();
+    }
+
+    // Public business photos and media:
+    // Main Admin has full control. Staff Admin can only upload to businesses they created (no delete).
     match /businesses/{businessId}/{fileName} {
       allow read: if true;
-      allow write: if isAuthenticated() && isImage() && isUnder5MB();
+      allow create, update: if isMainAdmin() || (
+        isStaffAdmin() &&
+        isOwnBusiness(businessId) &&
+        isImage() &&
+        isUnder5MB()
+      );
+      allow delete: if isMainAdmin();
     }
 
-    // Application submission uploads
+    // Application submission uploads:
+    // Public can create image uploads; only Main Admin can read, update, or delete.
     match /applications/{applicationId}/{fileName} {
-      allow read: if isAuthenticated();
-      allow write: if isImage() && isUnder5MB();
+      allow read: if isMainAdmin();
+      allow create: if isImage() && isUnder5MB();
+      allow update, delete: if isMainAdmin();
     }
 
-    // Promotional offer banners
+    // Promotional offer banners: Strictly Main Admin write
     match /offers/{offerId}/{fileName} {
       allow read: if true;
-      allow write: if isAuthenticated() && isImage() && isUnder5MB();
+      allow write: if isMainAdmin() && (request.resource == null || (isImage() && isUnder5MB()));
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }

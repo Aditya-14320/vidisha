@@ -96,7 +96,7 @@ export const OffersPage: React.FC = () => {
       <BannerDisplay placement="offers" className="mb-6 sm:mb-8" />
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-3xl p-4 sm:p-6 border border-ivory-300 shadow-[0_8px_30px_rgba(0,0,0,0.6)] mb-7 sm:mb-10 space-y-3">
+      <div className="bg-white rounded-3xl p-4 sm:p-6 border border-ivory-300 shadow-card mb-7 sm:mb-10 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* Keyword Search */}
           <div className="relative">
@@ -153,7 +153,7 @@ export const OffersPage: React.FC = () => {
             </span>
             <button
               onClick={clearFilters}
-              className="text-rose-400 hover:underline font-semibold text-xs flex items-center space-x-1 transition-colors"
+              className="text-rose-700 hover:underline font-semibold text-xs flex items-center space-x-1 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -164,9 +164,9 @@ export const OffersPage: React.FC = () => {
 
       {/* Error State */}
       {error && (
-        <div className="p-4 bg-rose-950/40 border border-rose-500/30 rounded-2xl text-rose-200 text-xs flex items-center justify-between mb-8">
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs flex items-center justify-between mb-8">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
             <span>{error}</span>
           </div>
         </div>

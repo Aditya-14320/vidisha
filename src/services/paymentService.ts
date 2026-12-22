@@ -1,12 +1,21 @@
 import { StorageService } from './storageService';
-import { PaymentRecord, Business, ActivePlanId, BUSINESS_PLANS } from '../types';
+import {
+  PaymentRecord,
+  Business,
+  ActivePlanId,
+  BUSINESS_PLANS,
+  SubscriptionDurationMonths,
+} from '../types';
 import {
   applyVerifiedPlanToBusiness,
   computePlanPeriod,
+  formatDurationLabel,
   generateReceiptNumber,
   getAuthoritativePlanPrice,
   getEffectiveEntitlement,
   getPendingExpiryReminder,
+  normalizeDurationMonths,
+  resolvePlanId,
 } from '../utils/subscriptionHelpers';
 
 export const PaymentService = {
@@ -26,21 +35,25 @@ export const PaymentService = {
   },
 
   /**
-   * Owner submits a manual payment reference for renewal / upgrade / lifetime conversion.
-   * Status is strictly 'pending' — NEVER activates or extends any plan until admin verifies!
+   * Owner submits a manual payment reference for activation/renewal/upgrade.
+   * Status is strictly 'pending' — NEVER activates or extends any plan until Main Admin verifies!
    */
   async submitPaymentRequest(params: {
     businessId: string;
     businessName: string;
-    planId: ActivePlanId;
+    planId: ActivePlanId | string;
+    durationMonths?: SubscriptionDurationMonths;
     referenceNumber: string;
     paymentMethod: PaymentRecord['paymentMethod'];
     purpose: NonNullable<PaymentRecord['purpose']>;
     notes?: string;
     submittedBy: string;
   }): Promise<PaymentRecord> {
-    const plan = BUSINESS_PLANS[params.planId];
-    const authoritativeAmount = getAuthoritativePlanPrice(params.planId);
+    const canonical = resolvePlanId(params.planId);
+    const months = normalizeDurationMonths(params.durationMonths, params.planId);
+    const plan = BUSINESS_PLANS[canonical];
+    const customPricing = await StorageService.getPlanPricing().catch(() => null);
+    const authoritativeAmount = getAuthoritativePlanPrice(canonical, months, customPricing);
     const todayStr = new Date().toISOString().split('T')[0];
 
     const pendingRecord = await StorageService.recordPayment({
@@ -48,16 +61,19 @@ export const PaymentService = {
       businessName: params.businessName,
       amount: authoritativeAmount,
       currency: 'INR',
-      packageId: params.planId,
-      packageName: plan.name,
-      validityLabel: plan.validityLabel,
+      packageId: canonical,
+      packageName: `${plan.name} (${formatDurationLabel(months)})`,
+      planId: canonical,
+      planName: plan.name,
+      planPrice: authoritativeAmount,
+      subscriptionDuration: months,
+      validityLabel: formatDurationLabel(months),
       paymentMethod: params.paymentMethod,
       referenceNumber: params.referenceNumber.trim(),
       paymentDate: todayStr,
-      periodMonths: plan.validityDays ? Math.round(plan.validityDays / 30) : 0,
-      periodDays: plan.validityDays,
+      periodMonths: months,
       periodStart: todayStr,
-      periodEnd: plan.validityDays === null ? 'Lifetime' : 'Pending Verification',
+      periodEnd: 'Pending Verification',
       status: 'pending',
       purpose: params.purpose,
       recordedBy: params.submittedBy,
@@ -68,14 +84,13 @@ export const PaymentService = {
   },
 
   /**
-   * Admin records a payment directly (verified or pending).
-   * Enforces authoritative plan price & activates the right subscription state if verified.
+   * Main Admin records a payment directly (verified or pending).
+   * Enforces authoritative plan price & calculates exact calendar-month expiry when verified.
    */
   async recordPayment(paymentData: Omit<PaymentRecord, 'id' | 'createdAt'>): Promise<PaymentRecord> {
     const now = new Date();
     const record = await StorageService.recordPayment(paymentData);
 
-    // Ensure receipt number is attached
     if (!record.receiptNumber) {
       record.receiptNumber = generateReceiptNumber(record.id, record.paymentDate || now.toISOString());
     }
@@ -84,8 +99,8 @@ export const PaymentService = {
   },
 
   /**
-   * Admin explicitly verifies a pending payment, activates/renews/converts the business plan,
-   * and generates a receipt number.
+   * Main Admin explicitly verifies a pending payment, activates/renews/upgrades the business plan
+   * with exact calendar-month expiry calculated from `activationDate`, and generates a receipt number.
    */
   async verifyAndActivatePayment(
     paymentId: string,
@@ -106,38 +121,51 @@ export const PaymentService = {
       return { success: false, error: 'Linked business record not found.' };
     }
 
-    const planId: ActivePlanId =
-      payment.packageId === 'premium_monthly'
-        ? 'premium_monthly'
-        : payment.packageId === 'premium_yearly' || payment.packageId === 'priority' || payment.packageId === 'premium'
-        ? 'premium_yearly'
-        : 'standard_lifetime';
-
-    const authoritativeAmount = getAuthoritativePlanPrice(planId);
-    const period = computePlanPeriod(planId, biz, activationDate);
-    const receiptNumber = payment.receiptNumber || generateReceiptNumber(payment.id, activationDate.toISOString());
+    const canonical = resolvePlanId(payment.planId || payment.packageId);
+    const months = normalizeDurationMonths(
+      payment.subscriptionDuration ?? payment.periodMonths,
+      payment.packageId
+    );
+    const plan = BUSINESS_PLANS[canonical];
+    const customPricing = await StorageService.getPlanPricing().catch(() => null);
+    const authoritativeAmount = getAuthoritativePlanPrice(canonical, months, customPricing);
+    const period = computePlanPeriod(canonical, biz, activationDate, months);
+    const receiptNumber =
+      payment.receiptNumber || generateReceiptNumber(payment.id, activationDate.toISOString());
+    const activatedAtIso = activationDate.toISOString();
 
     const updatedPayment: PaymentRecord = {
       ...payment,
-      amount: authoritativeAmount, // enforce server-catalog price
+      planId: canonical,
+      planName: plan.name,
+      planPrice: authoritativeAmount,
+      packageId: canonical,
+      packageName: `${plan.name} (${period.validityLabel})`,
+      subscriptionDuration: months,
+      amount: authoritativeAmount,
+      periodMonths: months,
       periodStart: period.periodStart,
       periodEnd: period.periodEnd,
       periodDays: period.periodDays,
+      activatedAt: activatedAtIso,
+      listingExpiresAt: period.periodEnd,
       validityLabel: period.validityLabel,
       receiptNumber,
       status: 'verified',
       verifiedBy,
-      verifiedAt: activationDate.toISOString(),
+      verifiedAt: activatedAtIso,
     };
 
     await StorageService.updatePaymentRecord(updatedPayment, verifiedBy);
 
-    const updatedBiz = applyVerifiedPlanToBusiness(biz, planId, {
+    const updatedBiz = applyVerifiedPlanToBusiness(biz, canonical, {
+      durationMonths: months,
       referenceNumber: updatedPayment.referenceNumber,
       amount: authoritativeAmount,
       performedBy: verifiedBy,
       activationDate,
       notes: `Receipt #${receiptNumber}`,
+      customPricing,
     });
 
     const savedBiz = await StorageService.saveBusiness(updatedBiz);
@@ -145,7 +173,7 @@ export const PaymentService = {
   },
 
   /**
-   * Admin rejects a pending payment WITHOUT activating or changing any live listing entitlement.
+   * Main Admin rejects a pending payment WITHOUT activating or changing any live listing entitlement.
    */
   async rejectPayment(
     paymentId: string,
@@ -168,7 +196,6 @@ export const PaymentService = {
 
     await StorageService.updatePaymentRecord(updatedPayment, rejectedBy);
 
-    // Log rejection without deleting business data or activating plan
     const biz = await StorageService.getBusinessByIdOrSlug(payment.businessId);
     if (biz) {
       const ent = getEffectiveEntitlement(biz);
@@ -186,7 +213,6 @@ export const PaymentService = {
 
       await StorageService.saveBusiness({
         ...biz,
-        // Only mark paymentStatus rejected if business has NO active entitlement
         paymentStatus: ent.isPubliclyActive ? biz.paymentStatus : 'rejected',
         subscriptionHistory: history.slice(0, 50),
       });
@@ -196,24 +222,34 @@ export const PaymentService = {
   },
 
   /**
-   * Get businesses with Premium subscription expiring within the given threshold (in days).
+   * Get businesses with active subscription expiring within `thresholdDays`.
    */
   async getExpiringBusinesses(thresholdDays = 7, now: Date = new Date()): Promise<Business[]> {
     const all = await StorageService.getBusinesses();
     return all.filter((b) => {
       const ent = getEffectiveEntitlement(b, now);
-      return ent.hasActivePremium && ent.daysRemaining !== null && ent.daysRemaining >= 0 && ent.daysRemaining <= thresholdDays;
+      return (
+        (ent.hasActivePremium || ent.hasActiveBasicSubscription) &&
+        ent.daysRemaining !== null &&
+        ent.daysRemaining >= 0 &&
+        ent.daysRemaining <= thresholdDays
+      );
     });
   },
 
   /**
-   * Get businesses with expired Premium subscriptions (both downgraded & inactive Premium-only).
+   * Get businesses with expired Priority or Basic subscriptions.
    */
   async getExpiredBusinesses(now: Date = new Date()): Promise<Business[]> {
     const all = await StorageService.getBusinesses();
     return all.filter((b) => {
       const ent = getEffectiveEntitlement(b, now);
-      return ent.hasExpiredPremium || b.paymentStatus === 'expired';
+      return (
+        ent.hasExpiredPremium ||
+        ent.hasExpiredBasic ||
+        b.paymentStatus === 'expired' ||
+        b.subscriptionStatus === 'expired'
+      );
     });
   },
 
@@ -241,13 +277,13 @@ export const PaymentService = {
       'Payment ID',
       'Business Name',
       'Plan',
+      'Duration (Months)',
       'Amount (INR)',
       'Method',
       'Reference No',
       'Payment Date',
-      'Validity',
-      'Period Start',
-      'Period End',
+      'Activated At',
+      'Expires At',
       'Status',
       'Recorded By'
     ];
@@ -256,14 +292,14 @@ export const PaymentService = {
       p.receiptNumber || generateReceiptNumber(p.id, p.paymentDate),
       p.id,
       `"${p.businessName.replace(/"/g, '""')}"`,
-      `"${p.packageName.replace(/"/g, '""')}"`,
+      `"${(p.planName || p.packageName).replace(/"/g, '""')}"`,
+      p.subscriptionDuration || p.periodMonths || '',
       p.amount,
       p.paymentMethod,
       p.referenceNumber,
       p.paymentDate,
-      `"${(p.validityLabel || '').replace(/"/g, '""')}"`,
-      p.periodStart,
-      p.periodEnd,
+      p.activatedAt || p.periodStart,
+      p.listingExpiresAt || p.periodEnd,
       p.status,
       `"${p.recordedBy.replace(/"/g, '""')}"`
     ]);
